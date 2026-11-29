@@ -1,9 +1,9 @@
 {
   "week": "2026년 11월 4주차",
   "range": "11/23~11/27",
-  "updated": "2026-11-23",
+  "updated": "2026-11-29",
   "events": [
-    {"date": "2026-11-25", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "PCE 물가지수", "note": "연준 핵심 물가 — 금리·달러 민감한 크립토에 직결.", "src": "ff:Core PCE Price Index m/m", "fc": {"Core PCE Price Index m/m": "0.3%"}},
-    {"date": "2026-11-25", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "GDP 성장률", "note": "경기 방향 — 위험자산 심리에 영향.", "src": "ff:Prelim GDP q/q", "fc": {"Prelim GDP q/q": "3.5%"}}
+    {"date": "2026-11-25", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "PCE 물가지수", "note": "연준 핵심 물가 — 금리·달러 민감한 크립토에 직결.", "src": "ff:Core PCE Price Index m/m", "fc": {"Core PCE Price Index m/m": "0.3%"}, "result": {"v": "**근원 PCE 전월비 0.3%** (예상 0.3%) — 예상 수준", "verdict": "neutral", "src": "FRED"}},
+    {"date": "2026-11-25", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "GDP 성장률", "note": "경기 방향 — 위험자산 심리에 영향.", "src": "ff:Prelim GDP q/q", "fc": {"Prelim GDP q/q": "3.5%"}, "result": {"v": "**GDP 성장률(연율) 4.3%** (예상 3.5%) — 예상보다 강함", "verdict": "up", "src": "FRED"}}
   ]
 }
