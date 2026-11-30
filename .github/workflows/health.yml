@@ -27,7 +27,7 @@ jobs:
       - name: 계좌·일정·뉴스 갱신 대조와 누락 복구
         env:
           GH_TOKEN: ${{ github.token }}
-          ALERT_CONFIGURED: ${{ secrets.DISCORD_ALERT_WEBHOOK != '' }}
+          ALERT_CONFIGURED: ${{ secrets.DISCORD_ALERT_WEBHOOK != '' || secrets.DISCORD_RECO_WEBHOOK != '' }}
         run: python3 scripts/automation_health.py
       - name: 공개 상태 저장 (비밀값 제외)
         if: always()

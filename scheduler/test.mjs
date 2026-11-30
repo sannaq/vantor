@@ -10,6 +10,9 @@ const cases = {
   "2026-11-13T10:00:00Z": ["flow.yml"],
   "2026-12-01T00:00:00Z": ["flow.yml","backtest.yml"],
   "2026-11-13T05:13:00Z": ["us-brief.yml"],
+  "2026-11-30T01:43:00Z": ["health.yml","us-brief.yml"],
+  "2026-11-30T23:31:00Z": ["formula-paper.yml"],
+  "2026-11-30T12:00:00Z": ["flow.yml"],
 };
 let fail = 0;
 for (const [at, want] of Object.entries(cases)) {
