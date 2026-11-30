@@ -33,8 +33,14 @@ const root=path.resolve(__dirname,'..'),base='https://sannaq.github.io/vantor/';
    return {html:uiTodayEvents(cal,'2026-11-24'),year:uiEventDay({sub:'한국시간 1/1 02:00'},'2026-12-31'),flow:flowTabReal({foreign:1,inst:2,investDate:'20261123'}),unknown:uiFlowDate({}),stale:uiAccountHealth({valuationDate:'20261120',sourceDate:'20261123'},{date:'20261123'}),current:uiAccountHealth({valuationDate:'20261120',sourceDate:'20261120'},{date:'20261120'})};
  });
  assert(dated.html.includes('새벽 발언'));assert(!dated.html.includes('내일 발표'));assert(dated.html.includes('한국시간 미확인'));assert.equal(dated.year.date,'2027-01-01');assert(dated.flow.includes('2026-11-23 기준'));assert(!dated.flow.includes('당일 누적'));assert.equal(dated.unknown,'기준일 미확인');assert.equal(dated.stale.label,'갱신 지연');assert.equal(dated.current.label,'정상');
- await context.route('**/feeds/automation-health.json',r=>r.fulfill({json:{checkedAt:new Date().toISOString(),failureAlertConfigured:false}}));
+ await context.route('**/feeds/automation-health.json',r=>r.fulfill({json:{checkedAt:new Date().toISOString(),failureAlertConfigured:false,sources:[{id:'calendar',status:'delayed',updatedAt:'2026-11-29T06:05:00+09:00',reason:'일정 검사',recovery:'갱신 재요청'},{id:'news',status:'current',updatedAt:new Date().toISOString(),reason:'뉴스 검사'}]}}));
  await page.evaluate(()=>uiRefreshHealth());assert((await page.locator('#uiHealth summary').innerText()).includes('실패 알림 미연결'));
+ assert((await page.locator('#uiHealth summary').innerText()).includes('일정 갱신 지연'));
+ assert((await page.locator('#uiHealth summary').innerText()).includes('뉴스 정상'));
+ assert.equal(await page.evaluate(()=>uiSourceHealth({status:'current',validUntil:new Date(Date.now()-60000).toISOString()},true).label),'갱신 지연');
+ assert.deepEqual(await page.evaluate(()=>[uiSourceHealth({status:'current'},false).label,uiSourceHealth(null,true).label,uiSourceHealth({status:'unknown'},true).label]),['확인 대기','확인 대기','확인 불가']);
+ await page.evaluate(()=>showView('home'));
+ await page.locator('#uiHealth summary').click();assert((await page.locator('#uiHealth').innerText()).includes('갱신 재요청'));await page.locator('#uiHealth summary').click();
  await page.evaluate(()=>showView('home'));await page.locator('.ui-home-accounts').waitFor();
  if(width<700){assert(await page.locator('#glance .ga-grid').isHidden());await page.locator('.ui-shortcuts summary').click();assert(await page.locator('#glance .ga-grid').isVisible());await page.locator('.ui-shortcuts [data-gv="events"]').click();assert(await page.locator('#v-events').isVisible());}
  await page.evaluate(()=>{setMode('coin');window._uiCoinRows=[{s:'BTC',px:90000,ch:1.25},{s:'ETH',px:3000,ch:-2},{s:'SOL',px:150,ch:0}];window._uiCoinAt=Date.now();uiCoinBar();});

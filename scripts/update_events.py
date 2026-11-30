@@ -408,6 +408,9 @@ def main():
             print("갱신:", os.path.relpath(path, ROOT), len(evs), "건")
         else:
             print("변경 없음:", os.path.relpath(path, ROOT))
+        # Successful collection can leave content unchanged; keep its time separate from updated.
+        new['checkedAt'] = now.isoformat()
+        save(path, new)
     return 0
 
 

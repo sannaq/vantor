@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: 추천 기준일과 계좌 평가일 대조·누락 복구
+      - name: 계좌·일정·뉴스 갱신 대조와 누락 복구
         env:
           GH_TOKEN: ${{ github.token }}
           ALERT_CONFIGURED: ${{ secrets.DISCORD_ALERT_WEBHOOK != '' }}
@@ -37,7 +37,7 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'auto: 계좌 갱신·알림 연결 상태'
+          git commit -m 'auto: 계좌·일정·뉴스 갱신 상태'
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
           exit 1
       - name: 상태 화면 사이트 반영 요청

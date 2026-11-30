@@ -598,6 +598,7 @@ def main():
                    "매일 자동으로 만든다(auto: true — 사진 정리로 덮어쓰면 됨). scripts/watch_eval.py 가 지난 일정의 관련 뉴스(news-all.json)와 "
                    "발표 뒤 주가 반응을 feeds/watch-eval.json 에 채운다. c = ev 주요 이벤트 · pol 정책/통화 · data 지표 · earn 실적 · talk 발언. "
                    "실적 when = B 장 전 / A 장 마감 후 (미국 시간).")
+    cal['checkedAt'] = datetime.now(KST).isoformat()
     with open(CAL, "w", encoding="utf-8") as f:
         json.dump(cal, f, ensure_ascii=False, indent=1)
         f.write("\n")

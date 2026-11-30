@@ -39,6 +39,11 @@ function uiAccountHealth(state,source){
   if(!/^\d{8}$/.test(actual)||!/^\d{8}$/.test(target))return {label:'확인 불가',tone:'unknown'};
   return actual<target||!/^\d{8}$/.test(signal)||signal<target||['update_failed','feed_stale','formula_feed_stale','error'].includes(state.status)?{label:'갱신 지연',tone:'delayed'}:{label:'정상',tone:'current'};
 }
+function uiSourceHealth(row,fresh){
+  if(!fresh||!row)return {label:'확인 대기',tone:'unknown'};
+  if(row.status==='current'&&row.validUntil&&Date.now()>Date.parse(row.validUntil))return {label:'갱신 지연',tone:'delayed'};
+  return row.status==='current'?{label:'정상',tone:'current'}:row.status==='delayed'?{label:'갱신 지연',tone:'delayed'}:{label:'확인 불가',tone:'unknown'};
+}
 async function uiRefreshHealth(){
   var el=document.getElementById('uiHealth');if(!el)return;
   // Public health feed contains dates only; do not redownload multi-megabyte review histories on every page.
@@ -49,7 +54,11 @@ async function uiRefreshHealth(){
   data=[data[0],data[1],data[2],docs[0],docs[1],docs[1]];
   var labels=['국내 계좌','미국 계좌','공식 비교'],states=labels.map(function(_,i){return fresh?uiAccountHealth(data[i],data[i+3]):{label:'확인 대기',tone:'unknown'};});
   var alertLabel=!fresh?'연결 확인 대기':report.failureAlertConfigured===true?'설정 연결됨 · 전송 검증 별도':report.failureAlertConfigured===false?'미연결':'연결 확인 대기';
-  el.innerHTML='<summary>자료 상태 · '+states.map(function(x,i){return '<span class="ui-health-'+x.tone+'">'+labels[i]+' '+x.label+'</span>';}).join(' · ')+' · 실패 알림 '+alertLabel+'</summary><div>'+states.map(function(x,i){return '<p><b>'+labels[i]+' '+x.label+'</b> · 평가 '+esc(data[i]?.valuationDate||'미확인')+' / 추천 '+esc(data[i+3]?.date||'미확인')+'<br><small>계좌 저장 '+esc(data[i]?.updatedAt?new Date(data[i].updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'미확인')+' (한국시간)</small></p>';}).join('')+'<p>정상은 공개된 최신 추천 기준일까지 평가됐다는 뜻이에요. AI 심사·매수 여부와 알림 전송 성공은 별도입니다.</p><p>실패 알림: '+alertLabel+' · '+(fresh?'설정 확인 '+esc(new Date(stamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})):'설정 확인 자료가 없거나 4시간 이상 지났어요.')+'</p></div>';
+  var sourceRows=['calendar','news'].map(function(id){return (report?.sources||[]).find(function(r){return r.id===id;});});
+  var sourceLabels=['일정','뉴스'],sourceStates=sourceRows.map(function(row){return uiSourceHealth(row,fresh);});
+  var sourceSummary=sourceStates.map(function(x,i){return '<span class="ui-health-'+x.tone+'">'+sourceLabels[i]+' '+x.label+'</span>';}).join(' · ');
+  var sourceDetail=sourceStates.map(function(x,i){var r=sourceRows[i];return '<p><b>'+sourceLabels[i]+' '+x.label+'</b> · 마지막 수집 '+esc(r?.updatedAt?new Date(r.updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'미확인')+' (한국시간)<br><small>'+esc(r?.reason||'갱신 상태 확인 대기')+(r?.recovery?' · '+esc(r.recovery):'')+'</small></p>';}).join('');
+  el.innerHTML='<summary>자료 상태 · '+states.map(function(x,i){return '<span class="ui-health-'+x.tone+'">'+labels[i]+' '+x.label+'</span>';}).join(' · ')+' · '+sourceSummary+' · 실패 알림 '+alertLabel+'</summary><div>'+sourceDetail+states.map(function(x,i){return '<p><b>'+labels[i]+' '+x.label+'</b> · 평가 '+esc(data[i]?.valuationDate||'미확인')+' / 추천 '+esc(data[i+3]?.date||'미확인')+'<br><small>계좌 저장 '+esc(data[i]?.updatedAt?new Date(data[i].updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'미확인')+' (한국시간)</small></p>';}).join('')+'<p>정상은 공개된 최신 추천 기준일까지 평가됐다는 뜻이에요. AI 심사·매수 여부와 알림 전송 성공은 별도입니다.</p><p>실패 알림: '+alertLabel+' · '+(fresh?'설정 확인 '+esc(new Date(stamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})):'설정 확인 자료가 없거나 4시간 이상 지났어요.')+'</p></div>';
 }
 function uiCoinBar(){
   var el=document.getElementById('idxbar');if(!el)return;

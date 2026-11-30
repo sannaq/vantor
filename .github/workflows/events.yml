@@ -5,6 +5,11 @@ on:
     - cron: "0 21 * * *"   # 매일 06:00 KST (월요일 06:00 에 새 주로 교체)
   workflow_dispatch:
     inputs:
+      notify:
+        description: "디스코드 요약 발송 (자동 복구는 끔)"
+        type: boolean
+        required: false
+        default: true
       force:
         description: "오늘 이미 보냈어도 디스코드로 다시 보내기 (yes/no)"
         required: false
@@ -12,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: events-update
@@ -29,7 +35,7 @@ jobs:
         run: python3 scripts/update_events.py
       - name: 위클리 캘린더 자동 정리 (손 정리 없는 주만)
         if: always()
-        run: python3 scripts/auto_calendar.py || echo "위클리 캘린더 자동 정리 실패 — 기존 내용 유지"
+        run: python3 scripts/auto_calendar.py
       - name: 변경분 올리기
         if: always()
         run: |
@@ -45,7 +51,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: 디스코드 이벤트 요약판 (월=주간, 화~금=오늘·어제 결과)
-        if: always()   # 일정 피드가 막혀 갱신을 못 해도 있는 일정으로 보낸다
+        if: always() && github.event.inputs.notify != 'false'
         env:
           DISCORD_EVENT_WEBHOOK: ${{ secrets.DISCORD_EVENT_WEBHOOK }}
           FORCE: ${{ github.event.inputs.force == 'yes' && '1' || '' }}
@@ -68,3 +74,9 @@ jobs:
           path: /tmp/brief-img/*.png
           retention-days: 7
           if-no-files-found: ignore
+
+  health:
+    needs: update
+    if: always()
+    uses: ./.github/workflows/health.yml
+    secrets: inherit

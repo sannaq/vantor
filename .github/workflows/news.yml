@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: news-update
@@ -36,3 +37,9 @@ jobs:
             commit -m "auto $(TZ=Asia/Seoul date '+%F %H:%M') 뉴스"
           for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
           exit 1
+
+  health:
+    needs: update
+    if: always()
+    uses: ./.github/workflows/health.yml
+    secrets: inherit
