@@ -2832,7 +2832,7 @@
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 1곳: Rubrik(후)"
+      "t": "미국 실적 1곳: Rubrik"
      }
     ],
     "2026-12-01": [
@@ -3017,7 +3017,7 @@
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 6곳: Five Below(후)·Netskope(후)·Donaldson(전)·The Descartes(후)·VinFast Auto(전)·Macy's(전)"
+      "t": "미국 실적 6곳: Five Below(후)·Netskope(후)·Donaldson(전)·The Descartes(후)·Macy's(전)·VinFast Auto(전)"
      }
     ],
     "2026-12-03": [
@@ -3091,8 +3091,8 @@
      },
      {
       "c": "earn",
-      "t": "RBC·TD은행·Canadian Imperial·Kroger  (장 전)",
-      "tk": "RY,TD,CM,KR",
+      "t": "RBC·TD은행·Canadian Imperial (장 전)",
+      "tk": "RY,TD,CM",
       "when": "B"
      },
      {
@@ -3103,7 +3103,7 @@
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 14곳: Dollar General(전)·Ulta Beauty(후)·Samsara(후)·DocuSign(후)·Brown Forman(전)·Brown Forman(전)·Hormel Foods(전)·Guidewire Software(후)·The Cooper(후)·SentinelOne(후)·ServiceTitan(후)·Victorias Secret(전)·UiPath(후)·Science Applications(전)"
+      "t": "미국 실적 15곳: Kroger (전)·Dollar General(전)·Ulta Beauty(후)·Samsara(후)·DocuSign(후)·Brown Forman(전)·Brown Forman(전)·Guidewire Software(후)·Hormel Foods(전)·The Cooper(후)·SentinelOne(후)·Victorias Secret(전)·ServiceTitan(후)·UiPath(후)·Science Applications(전)"
      }
     ],
     "2026-12-04": [
@@ -3231,12 +3231,6 @@
  "earningsNote": "장 전 / 장 마감 후는 미국 시간 기준 → 장 마감 후 발표는 다음 거래일에 반응",
  "upcoming": [
   {
-   "d": "2026-12-01",
-   "c": "talk",
-   "t": "젠슨 황 GTC 워싱턴 기조연설",
-   "auto": true
-  },
-  {
    "d": "2026-12-03",
    "c": "ev",
    "t": "테슬라 연례 주주총회",
@@ -3279,5 +3273,5 @@
    "auto": true
   }
  ],
- "checkedAt": "2026-12-01T18:46:06.212894+09:00"
+ "checkedAt": "2026-12-02T07:52:44.516902+09:00"
 }
