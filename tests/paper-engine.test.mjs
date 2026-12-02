@@ -96,3 +96,15 @@ test('fill and exit retain review identity; later-session orders are not cancell
  const c=advanceDay(a,'20261030',{TEST:['20261030',100,105,95,100,1000]});
  assert.equal(c.pending.length,1);assert.equal(c.orderEvents,undefined);
 });
+test('pending order without a session bar is cancelled; held position without one still aborts', () => {
+  const a = newAccount('US'); a.lastDate = '20261127';
+  a.pending = [{ symbol: 'DV', name: 'DV', quantity: 10, entry: 13.55, stop: 13.47, reserved: 136, signalDate: '20261127',
+    reviewCreatedAt: '2026-11-28T02:00:00Z', reviewExpiresAt: '2026-12-05T02:00:00Z' }];
+  const b = advanceDay(a, '20261201', {});
+  assert.equal(b.pending.length, 0); assert.equal(b.lastDate, '20261201');
+  assert.equal(b.orderEvents[0].reason, 'no_session_bar'); assert.equal(b.cash, a.cash);
+  const c = structuredClone(a); c.pending[0].reviewCreatedAt = '2026-12-01T16:00:00Z';
+  assert.equal(advanceDay(c, '20261201', {}).pending.length, 1);
+  const d = newAccount('US'); d.positions = [{ ...position(), symbol: 'DV' }];
+  assert.throws(() => advanceDay(d, '20261201', {}), /price_data_missing/);
+});

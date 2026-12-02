@@ -33,7 +33,10 @@ test('new run queues only, same-date retry is idempotent, all candidates use equ
  assert.equal(new Set(next.accounts.map(x=>JSON.stringify(x.account))).size,1);
 });
 test('missing valuation bars abort atomically and do not reset history',async()=>{
- const t=await runFormulaExperiment(null,scores(),async()=>bars(),now),before=JSON.stringify(t);
+ const t=await runFormulaExperiment(null,scores(),async()=>bars(),now);
+ // A held position without a bar must abort (pending-only gaps are cancelled instead).
+ const p=t.accounts[1].account.pending.shift();t.accounts[1].account.positions.push({...p,entryDate:'20261118',heldDays:1,costBasis:p.entry,lastPrice:p.entry,firstTargetDone:false});
+ const before=JSON.stringify(t);
  await assert.rejects(runFormulaExperiment(t,scores(),async(m,c)=>c==='AAPL.O'?bars('20261119'):[],Date.parse('2026-11-20T08:00:00Z')),/price_data_missing/);
  assert.equal(JSON.stringify(t),before);
  const damaged=structuredClone(t);damaged.accounts[1].account.initialCapital=1;

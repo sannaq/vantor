@@ -26,9 +26,10 @@ export function mark(account) {
 // transition, preserving the last coherent portfolio for a later retry.
 export function advanceDay(original, date, bars) {
   if (original.lastDate && date <= original.lastDate) return structuredClone(original);
-  for (const p of [...original.positions, ...original.pending]) {
-    if (!validBar(bars[p.symbol]) || bars[p.symbol][0] !== date) throw new Error('price_data_missing');
-  }
+  const hasBar = p => validBar(bars[p.symbol]) && bars[p.symbol][0] === date;
+  // Held positions need a price; pending orders without one are cancelled below
+  // (e.g. delisted after a merger), so one dead ticker cannot freeze the account.
+  for (const p of original.positions) if (!hasBar(p)) throw new Error('price_data_missing');
   const a = structuredClone(original), fee = a.costRate;
   const sell = (p, quantity, price, reason) => {
     const proceeds = quantity * price * (1 - fee);
@@ -47,11 +48,16 @@ export function advanceDay(original, date, bars) {
   };
   for (const p of pending) {
     if (p.signalDate >= date) { a.pending.push(p); continue; }
-    const [, open, , low] = bars[p.symbol];
     const iso = `${date.slice(0,4)}-${date.slice(4,6)}-${date.slice(6)}`;
     const refMs = Date.parse(iso + 'T14:30:00Z');
     const nyHour = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(refMs);
     const openMs = a.market === 'KR' ? Date.parse(iso + 'T09:00:00+09:00') : refMs - (nyHour - 9) * 3600000;
+    if (!hasBar(p)) {
+      // Orders reviewed after this open wait; otherwise this session was their only chance.
+      if (Date.parse(p.reviewCreatedAt) >= openMs) { a.pending.push(p); continue; }
+      cancel(p, 'no_session_bar'); continue;
+    }
+    const [, open, , low] = bars[p.symbol];
     const created = Date.parse(p.reviewCreatedAt), expires = Date.parse(p.reviewExpiresAt);
     if (!Number.isFinite(created) || !Number.isFinite(expires) || expires <= created) { cancel(p, 'review_time_invalid'); continue; }
     if (created >= openMs) { a.pending.push(p); continue; } // review belongs to a later session

@@ -37,7 +37,7 @@ var _quantReasons={
   entry_capacity_insufficient:'체결 시점의 현금·비중·위험 한도에서 유효한 매수 수량을 확보하지 못했어요.',
   quant_conditions_not_met:'퀀트 선정 조건을 충족하지 못했어요.',quote_or_costs_invalid:'가격 또는 모의 비용 정보를 확인할 수 없어요.',
   review_time_invalid:'AI 검토 시각 또는 유효기한이 유효하지 않아요.',review_expired:'거래 시작 전에 AI 근거 유효기한이 지났어요.',
-  open_below_stop:'시가가 손절가 이하라 매수하지 않았어요.',limit_not_reached:'다음 관측 거래일의 저가가 지정 매수가보다 높아 체결되지 않았어요.',
+  open_below_stop:'시가가 손절가 이하라 매수하지 않았어요.',limit_not_reached:'다음 관측 거래일의 저가가 지정 매수가보다 높아 체결되지 않았어요.',no_session_bar:'다음 거래일에 이 종목 거래 기록이 없어 취소했어요(상장폐지·거래정지 등).',
   news_list_unavailable:'뉴스 목록 서버에 접근하지 못했어요.',news_list_invalid:'뉴스 목록 응답 형식을 확인해야 해요.',
   news_empty:'현재 뉴스 수집처에 이 종목의 기사 목록이 없어요.',news_stale:'수집한 기사들이 허용 기간을 지나 보류했어요.',
   news_date_invalid:'기사 발행 시각이 없거나 미래라 검토에 쓰지 않았어요.',news_url_invalid:'검증된 기사 주소 형식이 아니라 보류했어요.',
