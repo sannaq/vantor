@@ -7,5 +7,5 @@
     {"date": "2026-12-04", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "고용보고서 (비농업 고용)", "note": "고용 강/약이 금리 경로를 흔들어 변동성 확대.", "src": "ff:Non-Farm Employment Change", "fc": {"Non-Farm Employment Change": "92K"}},
     {"date": "2026-12-04", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "실업률", "note": "고용보고서와 함께 발표. 상승 시 경기 둔화 신호. (예상 4.1% · 직전 4.1%)", "src": "ff:Unemployment Rate", "fc": {"Unemployment Rate": "4.1%"}}
   ],
-  "checkedAt": "2026-12-02T07:51:31.289108+09:00"
+  "checkedAt": "2026-12-03T01:36:32.443729+09:00"
 }

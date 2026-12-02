@@ -2889,17 +2889,6 @@
       "tk": "NVDA"
      },
      {
-      "c": "earn",
-      "lo": 1,
-      "t": "국내 실적 4곳: 아이마켓코리아·트리니티항공·쓰리빌리언·파수AI",
-      "kw": [
-       "아이마켓코리아",
-       "트리니티항공",
-       "쓰리빌리언",
-       "파수AI"
-      ]
-     },
-     {
       "c": "data",
       "lo": 1,
       "t": "美 ISM 제조업지수",
@@ -2936,18 +2925,13 @@
      },
      {
       "c": "earn",
-      "t": "마벨 (장 마감 후)",
+      "t": "마벨 (시간 미정)",
       "tk": "MRVL"
      },
      {
       "c": "earn",
-      "t": "BHP (시간 미정)",
-      "tk": "BHP"
-     },
-     {
-      "c": "earn",
       "lo": 1,
-      "t": "미국 실적 10곳: Okta(후)·NetApp(후)·Copart(전)·MongoDB(후)·Trip.com Limited(후)·Credo Technology(후)·HealthEquity(후)·GitLab(후)·NIO(전)·Box(후)"
+      "t": "미국 실적 10곳: Okta·NetApp·Copart·MongoDB·Trip.com Limited·Credo Technology·GitLab·HealthEquity·NIO·Box"
      }
     ],
     "2026-12-02": [
@@ -3017,7 +3001,7 @@
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 6곳: Five Below(후)·Netskope(후)·Donaldson(전)·The Descartes(후)·Macy's(전)·VinFast Auto(전)"
+      "t": "미국 실적 6곳: Five Below(후)·Netskope(후)·Donaldson(전)·The Descartes(후)·VinFast Auto(전)·Macy's(전)"
      }
     ],
     "2026-12-03": [
@@ -3175,11 +3159,6 @@
       ],
       "sub": "한국시간 12:00",
       "lo": 1
-     },
-     {
-      "c": "earn",
-      "lo": 1,
-      "t": "미국 실적 1곳: KT"
      }
     ]
    }
@@ -3273,5 +3252,5 @@
    "auto": true
   }
  ],
- "checkedAt": "2026-12-02T07:52:44.516902+09:00"
+ "checkedAt": "2026-12-03T01:37:51.361703+09:00"
 }
