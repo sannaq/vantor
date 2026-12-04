@@ -2931,7 +2931,7 @@
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 10곳: Okta·NetApp·Copart·Trip.com Limited·MongoDB·Credo Technology·GitLab·HealthEquity·Box·NIO"
+      "t": "미국 실적 10곳: Okta·NetApp·Copart·Trip.com Limited·Credo Technology·MongoDB·GitLab·HealthEquity·Box·NIO"
      }
     ],
     "2026-12-02": [
@@ -2981,8 +2981,8 @@
      },
      {
       "c": "earn",
-      "t": "세일즈포스·Bank Of·스노우플레이크·Bank of (시간 미정)",
-      "tk": "CRM,BMO,SNOW,BNS"
+      "t": "세일즈포스·Bank Of·Bank of·스노우플레이크 (시간 미정)",
+      "tk": "CRM,BMO,BNS,SNOW"
      },
      {
       "c": "earn",
@@ -3061,19 +3061,13 @@
      },
      {
       "c": "earn",
-      "t": "RBC·TD은행·Canadian Imperial (장 전)",
-      "tk": "RY,TD,CM",
-      "when": "B"
-     },
-     {
-      "c": "earn",
-      "t": "Veeva Systems (장 마감 후)",
-      "tk": "VEEV"
+      "t": "RBC·TD은행 (시간 미정)",
+      "tk": "RY,TD"
      },
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 14곳: Kroger (전)·Dollar General(전)·Ulta Beauty(후)·Samsara(후)·DocuSign(후)·Brown Forman(전)·Guidewire Software(후)·Hormel Foods(전)·The Cooper(후)·SentinelOne(후)·Victorias Secret(전)·ServiceTitan(후)·Science Applications(전)·UiPath(후)"
+      "t": "미국 실적 17곳: Canadian Imperial·Veeva Systems·Kroger ·Dollar General·Ulta Beauty·Samsara·DocuSign·Brown Forman·Brown Forman·Guidewire Software·The Cooper·Hormel Foods·SentinelOne·Science Applications·ServiceTitan·UiPath·Victorias Secret"
      }
     ],
     "2026-12-04": [
@@ -3233,5 +3227,5 @@
    "auto": true
   }
  ],
- "checkedAt": "2026-12-04T19:33:04.039274+09:00"
+ "checkedAt": "2026-12-05T07:47:36.103131+09:00"
 }
