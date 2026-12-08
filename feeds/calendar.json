@@ -3195,10 +3195,31 @@
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 1곳: Toll Brothers(후)"
+      "t": "미국 실적 1곳: Toll Brothers"
      }
     ],
     "2026-12-08": [
+     {
+      "c": "data",
+      "t": "Treasury Sec Bessent Speaks",
+      "imp": 2,
+      "sub": "한국시간 12/8 23:30",
+      "kw": [
+       "Treasury",
+       "Sec",
+       "Bessent"
+      ]
+     },
+     {
+      "c": "talk",
+      "t": "미 재무부 베센트 재무장관 발언",
+      "kw": [
+       "베센트",
+       "Bessent"
+      ],
+      "sub": "한국시간 12/8 23:30",
+      "imp": 2
+     },
      {
       "c": "earn",
       "lo": 1,
@@ -3220,7 +3241,7 @@
       "c": "data",
       "lo": 1,
       "t": "美 주간 ADP 취업자 변동",
-      "sub": "한국시간 12/8 22:15",
+      "sub": "한국시간 12/8 22:14",
       "kw": [
        "주간 ADP 취업자 변동"
       ]
@@ -3279,7 +3300,7 @@
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 10곳: Sunbelt Rentals(전)·Caseys General(후)·SailPoint(전)·GameStop·lululemon athletica(후)·Navan(후)·Core &(전)·Ollie's Bargain(전)·Braze(후)·AeroVironment(후)"
+      "t": "미국 실적 9곳: Caseys General(후)·SailPoint(전)·GameStop(전)·lululemon athletica(후)·Navan(후)·Core &(전)·Ollie's Bargain(전)·Braze(후)·AeroVironment(후)"
      }
     ],
     "2026-12-09": [
@@ -3536,12 +3557,6 @@
  ],
  "earnings": [
   {
-   "d": "2026-11-17",
-   "n": "엔비디아",
-   "tk": "NVDA",
-   "when": "A"
-  },
-  {
    "d": "2026-11-19",
    "n": "월마트",
    "tk": "WMT",
@@ -3609,5 +3624,5 @@
    "auto": true
   }
  ],
- "checkedAt": "2026-12-08T16:00:46.880985+09:00"
+ "checkedAt": "2026-12-09T06:01:37.349689+09:00"
 }
