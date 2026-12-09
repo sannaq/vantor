@@ -3221,14 +3221,6 @@
       "imp": 2
      },
      {
-      "c": "earn",
-      "lo": 1,
-      "t": "국내 실적 1곳: KH바텍",
-      "kw": [
-       "KH바텍"
-      ]
-     },
-     {
       "c": "data",
       "lo": 1,
       "t": "美 NFIB 소기업 낙관지수",
@@ -3283,24 +3275,8 @@
      },
      {
       "c": "earn",
-      "t": "AutoZone (장 전)",
-      "tk": "AZO",
-      "when": "B"
-     },
-     {
-      "c": "earn",
-      "t": "시놉시스 (장 마감 후)",
-      "tk": "SNPS"
-     },
-     {
-      "c": "earn",
-      "t": "BHP (시간 미정)",
-      "tk": "BHP"
-     },
-     {
-      "c": "earn",
       "lo": 1,
-      "t": "미국 실적 9곳: Caseys General(후)·SailPoint(전)·GameStop(전)·lululemon athletica(후)·Navan(후)·Core &(전)·Ollie's Bargain(전)·Braze(후)·AeroVironment(후)"
+      "t": "미국 실적 12곳: 시놉시스·AutoZone·Sunbelt Rentals·Caseys General·SailPoint·GameStop·lululemon athletica·Core &·Navan·Ollie's Bargain·AeroVironment·Braze"
      }
     ],
     "2026-12-09": [
@@ -3588,12 +3564,6 @@
  "earningsNote": "장 전 / 장 마감 후는 미국 시간 기준 → 장 마감 후 발표는 다음 거래일에 반응",
  "upcoming": [
   {
-   "d": "2026-12-09",
-   "c": "pol",
-   "t": "FOMC 금리 결정",
-   "auto": true
-  },
-  {
    "d": "2026-12-14",
    "c": "ev",
    "t": "G20 정상회의 (미국 마이애미)",
@@ -3624,5 +3594,5 @@
    "auto": true
   }
  ],
- "checkedAt": "2026-12-09T14:21:02.068679+09:00"
+ "checkedAt": "2026-12-10T06:01:44.867759+09:00"
 }
