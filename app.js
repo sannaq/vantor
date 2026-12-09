@@ -143,7 +143,7 @@ const CATS=[
   {ic:'🏦',nm:'금융',sc:45,d:0,chg:0.41,val:19,top:[['KB금융',58],['신한지주',49],['하나금융지주',44]]}
 ];
 /* 외국인·기관 순매수/순매도 TOP — feeds/flow.json(네이버 증권, 직전 확정 거래일) 에서 채움 */
-const SMART={foreign:[],inst:[],foreignSell:[],instSell:[]};
+const SMART={foreign:[],inst:[],foreignSell:[],instSell:[],pension:[],pensionSell:[]};
 const FLOW={
   breadth:{up:null,down:null,flat:null,upH:null,downH:null,h52u:null,h52d:null,upKq:null,downKq:null}, // (11/17) 예시 숫자 제거 — 실시간 값이 올 때까지 빈칸
   inv:[] // [시장, 개인, 외국인, 기관, 프로그램] 억원 — feeds/flow.json 에서 채움
@@ -173,6 +173,7 @@ function loadFlowFeed(){ try{ fetch('feeds/flow.json',{cache:'no-store'}).then(f
   if(Array.isArray(j.inv)&&j.inv.length){ FLOW.inv.length=0; j.inv.forEach(function(r){FLOW.inv.push(r);}); }
   if(j.h52u!=null){ FLOW.breadth.h52u=j.h52u; FLOW.breadth.h52d=j.h52d; }
   if(j.smart){ ['foreign','inst','foreignSell','instSell'].forEach(function(k){ SMART[k]=j.smart[k]||[]; }); }
+  if(j.pension){ SMART.pension=j.pension.buy||[]; SMART.pensionSell=j.pension.sell||[]; }
   if(j.us){ IDX.forEach(function(ix){ var q=ix.etf&&j.us[ix.etf]; if(q&&q.px&&!ix._real){ ix.v=q.px; ix.c=q.c||0; ix.d=ix.v*ix.c/(100+ix.c); ix._real=true; ix._fb=true; } }); }
   if(j.trend&&j.trend['USD/KRW']){ var fx=IDX.find(function(i){return i.fx;}); if(fx)fx.hi20=Math.max.apply(null,j.trend['USD/KRW'].map(function(p){return p[1];})); }
   renderIdx(); renderFlow(); renderSmart(); if(typeof renderBriefing==='function')renderBriefing(); if(typeof renderBriefAll==='function')renderBriefAll(); }).catch(function(){}); }catch(e){} }
@@ -575,7 +576,8 @@ function renderSmart(){ if(typeof _glLive==='function')setTimeout(_glLive,0);
   el.innerHTML='<div style="display:flex;gap:6px;margin-bottom:12px">'+tog('buy','순매수')+tog('sell','순매도')+(FLOWMETA&&FLOWMETA.smart&&FLOWMETA.smart.date?'<span style="margin-left:auto;align-self:center;font-size:11px;color:var(--faint)">'+_ymdMD(FLOWMETA.smart.date)+' 확정 · 시총 상위</span>':'')+'</div>'
     +'<div style="display:grid;gap:16px">'
     +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🌐 외국인 '+lbl+' TOP</div>'+tbl(fList)+'</div>'
-    +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏛️ 기관 '+lbl+' TOP</div>'+tbl(iList)+'</div></div>';
+    +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏛️ 기관 '+lbl+' TOP</div>'+tbl(iList)+'</div>'
+    +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏦 연기금 '+lbl+' TOP'+(FLOWMETA&&FLOWMETA.pension&&FLOWMETA.pension.date?' <span style="font-weight:400;font-size:11px;color:var(--faint)">'+_ymdMD(FLOWMETA.pension.date)+' 확정 · 코스피·코스닥 전체</span>':'')+'</div>'+tbl(sell?SMART.pensionSell:SMART.pension)+'</div></div>';
   el.querySelectorAll('.smtog').forEach(function(b){ b.onclick=function(){ window._smartSide=b.dataset.s; renderSmart(); }; });
 }
 /* MARKET FLOW */

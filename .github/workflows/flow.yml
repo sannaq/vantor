@@ -40,6 +40,17 @@ jobs:
           python-version: "3.12"
       - name: 수급 갱신
         run: python3 scripts/update_flow.py
+      - name: 연기금 순매수 (KRX 확정 · 16시~다음날 9시)
+        continue-on-error: true
+        env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: |
+          if [ -z "$KRX_ID" ]; then echo "KRX 비밀값 없음 — 건너뜀"; exit 0; fi
+          H=$(TZ=Asia/Seoul date +%-H)
+          if [ "$H" -ge 9 ] && [ "$H" -lt 16 ]; then echo "장중 — 건너뜀"; exit 0; fi
+          pip install -q pykrx >/dev/null 2>&1
+          python3 scripts/update_pension.py
       - name: 수급 디스코드 알림 (장중 급변 · 저녁 종목별 확정)
         continue-on-error: true
         env:
