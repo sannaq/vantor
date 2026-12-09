@@ -176,7 +176,7 @@ function loadFlowFeed(){ try{ fetch('feeds/flow.json',{cache:'no-store'}).then(f
   if(j.pension){ SMART.pension=j.pension.buy||[]; SMART.pensionSell=j.pension.sell||[]; }
   if(j.us){ IDX.forEach(function(ix){ var q=ix.etf&&j.us[ix.etf]; if(q&&q.px&&!ix._real){ ix.v=q.px; ix.c=q.c||0; ix.d=ix.v*ix.c/(100+ix.c); ix._real=true; ix._fb=true; } }); }
   if(j.trend&&j.trend['USD/KRW']){ var fx=IDX.find(function(i){return i.fx;}); if(fx)fx.hi20=Math.max.apply(null,j.trend['USD/KRW'].map(function(p){return p[1];})); }
-  renderIdx(); renderFlow(); renderSmart(); if(typeof renderBriefing==='function')renderBriefing(); if(typeof renderBriefAll==='function')renderBriefAll(); }).catch(function(){}); }catch(e){} }
+  renderIdx(); renderFlow(); renderSmart(); renderPension(); if(typeof renderBriefing==='function')renderBriefing(); if(typeof renderBriefAll==='function')renderBriefAll(); }).catch(function(){}); }catch(e){} }
 function _ymdMD(s){ s=String(s||'').replace(/-/g,''); return s.length>=8?(+s.slice(4,6))+'/'+(+s.slice(6,8)):''; }
 /* ═══════════ 관심종목(WATCHLIST) — localStorage 'aurWatch' ═══════════ */
 var WATCH=[]; try{ WATCH=JSON.parse(localStorage.getItem('aurWatch')||'[]')||[]; }catch(e){ WATCH=[]; }
@@ -576,9 +576,18 @@ function renderSmart(){ if(typeof _glLive==='function')setTimeout(_glLive,0);
   el.innerHTML='<div style="display:flex;gap:6px;margin-bottom:12px">'+tog('buy','순매수')+tog('sell','순매도')+(FLOWMETA&&FLOWMETA.smart&&FLOWMETA.smart.date?'<span style="margin-left:auto;align-self:center;font-size:11px;color:var(--faint)">'+_ymdMD(FLOWMETA.smart.date)+' 확정 · 시총 상위</span>':'')+'</div>'
     +'<div style="display:grid;gap:16px">'
     +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🌐 외국인 '+lbl+' TOP</div>'+tbl(fList)+'</div>'
-    +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏛️ 기관 '+lbl+' TOP</div>'+tbl(iList)+'</div>'
-    +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏦 연기금 '+lbl+' TOP'+(FLOWMETA&&FLOWMETA.pension&&FLOWMETA.pension.date?' <span style="font-weight:400;font-size:11px;color:var(--faint)">'+_ymdMD(FLOWMETA.pension.date)+' 확정 · 시총 상위</span>':'')+'</div>'+tbl(sell?SMART.pensionSell:SMART.pension)+'</div></div>';
+    +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏛️ 기관 '+lbl+' TOP</div>'+tbl(iList)+'</div></div>';
   el.querySelectorAll('.smtog').forEach(function(b){ b.onclick=function(){ window._smartSide=b.dataset.s; renderSmart(); }; });
+}
+/* (12/09) 연기금 카드 — feeds/flow.json pension (한국투자증권 기금 순매수, 시총 상위) */
+function renderPension(){
+  var el=$('#pensionMoney'); if(!el)return; var side=window._penSide||'buy', sell=(side==='sell'), P=(FLOWMETA&&FLOWMETA.pension)||null;
+  var d=$('#pensionDate'); if(d)d.textContent=P&&P.date?_ymdMD(P.date)+' 확정 · 시총 상위':'';
+  var rows=sell?SMART.pensionSell:SMART.pension;
+  var tog=function(s,t){ var on=side===s; return '<button class="ibtn pentog" data-s="'+s+'" style="width:auto;padding:0 14px;border:1px solid '+(on?'var(--gold)':'var(--line)')+';border-radius:20px;font-weight:800;font-size:12.5px'+(on?';color:var(--gold)':'')+'">'+t+'</button>'; };
+  el.innerHTML='<div style="display:flex;gap:6px;margin-bottom:12px">'+tog('buy','순매수')+tog('sell','순매도')+'</div>'
+    +((rows&&rows.length)?'<table><tbody>'+rows.map(function(r,i){return '<tr><td class="l"><span class="rank">'+(i+1)+'</span> '+esc(String(r[0]))+'</td><td class="'+(sell?'down':'up')+'" style="font-weight:700">'+(sell?'−':'+')+r[1].toLocaleString()+'억</td></tr>';}).join('')+'</tbody></table>':'<div style="color:var(--faint);font-size:12px;padding:6px 0">집계 중…</div>');
+  el.querySelectorAll('.pentog').forEach(function(b){ b.onclick=function(){ window._penSide=b.dataset.s; renderPension(); }; });
 }
 /* MARKET FLOW */
 /* (11/17) 시장 폭 막대 — 오늘 오른 종목·내린 종목 수를 막대 하나로 (네이버 증권 방식) */
@@ -2334,7 +2343,7 @@ function renderGlance(force){ var el=$('#glance'); if(!el)return; if(!force&&Dat
       T.push(tile('reco','📊','추천 실제 성과',Hs.length?Hs.slice(0,2).map(function(H){ var g=tr.agg['h'+H]; return '<div class="gl-r"><span>'+H+'일 TOP10</span>'+pp(g.top)+'<b style="font-weight:600">적중 '+(g.hitT==null?'—':Math.round(g.hitT*100)+'%')+'</b></div><div class="gl-r"><span>'+H+'일 추천 전체</span>'+pp(g.buy)+'<b style="font-weight:600">적중 '+(g.hitB==null?'—':Math.round(g.hitB*100)+'%')+'</b></div>'; }).join('')+'<div class="gl-s">시장 평균 대비 · '+_vsDate(tr.start)+'부터 기록</div>':'<div class="gl-s">첫 결과 대기 중</div>')); }
     // 실시간 타일 자리 (레이더·종목·스마트머니·관심) — _glLive 가 채운다
     T.splice(2,0,'<div class="gl-t" data-gv="radar" id="gl-radar"></div>');
-    T.push('<div class="gl-t" data-gv="market" id="gl-smart"></div>','<div class="gl-t" data-gv="stock" id="gl-stock"></div>');
+    T.push('<div class="gl-t" data-gv="market" id="gl-smart"></div>','<div class="gl-t" data-gv="pension" id="gl-pension"></div>','<div class="gl-t" data-gv="stock" id="gl-stock"></div>');
     // 8 뉴스
     if(nw&&nw.KR){ T.push(tile('news','📰','뉴스 <small>'+E(String(nw.updated||'').slice(11))+'</small>',nw.KR.slice(0,4).map(function(n){ return '<div class="gl-n">'+E(n.title)+'</div>'; }).join(''))); }
     T.push('<div class="gl-t" data-gv="watch" id="gl-watch"></div>');
@@ -2343,7 +2352,7 @@ function renderGlance(force){ var el=$('#glance'); if(!el)return; if(!force&&Dat
     T.push(tile('ai','🧰','도구','<div class="gl-r" data-go="ai" style="cursor:pointer"><span>🤖 차트 분석 도우미</span><b style="font-weight:600;color:var(--faint)">›</b></div><div class="gl-s" style="white-space:normal;margin:0 0 6px">종목·차트 사진으로 지지·저항·추세 읽기</div>'
       +'<div class="gl-r" data-go="learn" style="cursor:pointer"><span>📚 스터디</span><b style="font-weight:600;color:var(--faint)">›</b></div><div class="gl-s" style="white-space:normal;margin:0">차트·지표·수급 기초부터 차근차근</div>'));
     // 홈 순서 (10/19 사용자 결정, 네이버·토스식): ① 시장·심리·추천 ② 지금 움직임(레이더·포착·수급·스마트머니) ③ 브리핑·일정·뉴스·관심 ④ 성과·AI·스터디
-    var GL_ORDER=['gl-mkt','😱','🧭','🇺🇸','gl-radar','gl-stock','💰','gl-smart','📝','📅','📰','gl-watch','📊','🧰'];
+    var GL_ORDER=['gl-mkt','😱','🧭','🇺🇸','gl-radar','gl-stock','💰','gl-smart','gl-pension','📝','📅','📰','gl-watch','📊','🧰'];
     var _gk=function(h){ for(var i=0;i<GL_ORDER.length;i++){ if(h.indexOf(GL_ORDER[i].indexOf('gl-')===0?'id="'+GL_ORDER[i]+'"':'<div class="gl-h">'+GL_ORDER[i])>=0)return i; } return 99; };
     T=T.map(function(h,i){ return [h,_gk(h),i]; }).sort(function(a,b){ return a[1]-b[1]||a[2]-b[2]; }).map(function(x){ return x[0]; });
     /* 폰 첫 화면 = 앱처럼 (2026-11-11 사용자 '가'): 위 요약(코스피·나스닥100·공포탐욕·오늘 추천 1~3위) + 아래 메뉴 아이콘 3×3. PC 는 기존 타일 그대로 */
@@ -2392,6 +2401,8 @@ function _glLive(){ if(!$('#gl-radar'))return;
   $('#gl-stock').innerHTML=H('🔎','종목 <small>거래대금 상위</small>')+(kb.length?kb.slice(0,4).map(function(r){ return '<div class="gl-r"><span>'+NM(r)+'</span>'+P(r.ch)+'</div>'; }).join(''):'<div class="gl-s">실시간 시세 연결 중…</div>');
   var sm=(typeof SMART!=='undefined'&&SMART)||{}, W=function(v){ return '<b class="up" style="font-weight:700">+'+(+v).toLocaleString()+'억</b>'; };
   $('#gl-smart').innerHTML=H('💰','스마트 머니 <small>순매수</small>')+((sm.foreign&&sm.foreign.length)?'<div class="gl-r"><span style="color:var(--faint)">외국인</span></div>'+sm.foreign.slice(0,2).map(function(r){ return '<div class="gl-r"><span>'+esc(String(r[0]))+'</span>'+W(r[1])+'</div>'; }).join('')+'<div class="gl-r"><span style="color:var(--faint)">기관</span></div>'+(sm.inst||[]).slice(0,2).map(function(r){ return '<div class="gl-r"><span>'+esc(String(r[0]))+'</span>'+W(r[1])+'</div>'; }).join(''):'<div class="gl-s">집계 중…</div>');
+  var pz=(typeof FLOWMETA!=='undefined'&&FLOWMETA&&FLOWMETA.pension)||null, gp=$('#gl-pension');
+  if(gp)gp.innerHTML=H('🏦','연기금 <small>'+(pz&&pz.date?_ymdMD(pz.date)+' 확정':'')+'</small>')+(pz&&pz.buy&&pz.buy.length?'<div class="gl-r"><span style="color:var(--faint)">순매수</span></div>'+pz.buy.slice(0,3).map(function(r){ return '<div class="gl-r"><span>'+esc(String(r[0]))+'</span>'+W(r[1])+'</div>'; }).join('')+((pz.sell||[]).length?'<div class="gl-r"><span style="color:var(--faint)">순매도</span></div>'+pz.sell.slice(0,1).map(function(r){ return '<div class="gl-r"><span>'+esc(String(r[0]))+'</span><b class="down" style="font-weight:700">−'+(+r[1]).toLocaleString()+'억</b></div>'; }).join(''):''):'<div class="gl-s">집계 중…</div>');
   var wl=(typeof WATCH!=='undefined'&&WATCH)||[], pool=rd.concat(kb), nmOf=function(c){ var x=pool.filter(function(y){return y.c===c;})[0]; if(x)return NM(x); var p=((window._glPk&&window._glPk.top)||[]).filter(function(y){return y.c===c;})[0]; return p?esc(p.n):esc(c); };
   $('#gl-watch').innerHTML=H('⭐','관심 종목 <small>'+wl.length+'개</small>')+(wl.length?wl.slice(0,4).map(function(c){ var x=pool.filter(function(y){return y.c===c;})[0]; return '<div class="gl-r"><span>'+nmOf(c)+'</span>'+(x?P(x.ch):'')+'</div>'; }).join(''):_glWatchEmpty());
 }
