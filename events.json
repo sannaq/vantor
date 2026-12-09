@@ -5,7 +5,7 @@
   "intro": "이번 주 핵심: **FOMC 금리 결정**, **FOMC Economic Projections**, **연준 의장 기자회견** (★★★ = 매우 중요)",
   "dayNotes": {},
   "events": [
-    {"date": "2026-12-08", "time": "23:30", "market": "US", "type": "data", "imp": 2, "title": "Treasury Sec Bessent Speaks", "note": "", "src": "ff:Treasury Sec Bessent Speaks"},
+    {"date": "2026-12-08", "time": "23:30", "market": "US", "type": "data", "imp": 2, "title": "Treasury Sec Bessent Speaks", "note": "", "src": "ff:Treasury Sec Bessent Speaks", "rx": {"day": "2026-12-08", "mk": "US", "items": [["S&P500", 0.48, "pct"], ["나스닥", 0.84, "pct"], ["미 10년물", 0, "bp"], ["달러지수", 0.1, "pct"]]}},
     {"date": "2026-12-10", "time": "04:00", "market": "US", "type": "policy", "imp": 3, "title": "FOMC 금리 결정", "note": "금리 결정과 성명 문구. 주 최대 이벤트. (예상 4.25% · 직전 4.00%)", "src": "ff:Federal Funds Rate"},
     {"date": "2026-12-10", "time": "04:00", "market": "US", "type": "data", "imp": 3, "title": "FOMC Economic Projections", "note": "", "src": "ff:FOMC Economic Projections"},
     {"date": "2026-12-10", "time": "04:30", "market": "US", "type": "policy", "imp": 3, "title": "연준 의장 기자회견", "note": "향후 경로 힌트.", "src": "ff:FOMC Press Conference"},
@@ -14,5 +14,5 @@
     {"date": "2026-12-12", "time": "04:00", "market": "US", "type": "policy", "imp": 2, "title": "연준 위원 발언 (Waller)", "note": "개별 위원의 금리 시각 참고.", "src": "ff:FOMC Member Waller Speaks"}
   ],
   "keys": [{"t": "FOMC 금리 결정 (12/10 04:00)", "b": "금리 결정과 성명 문구. 주 최대 이벤트. (예상 4.25% · 직전 4.00%)"}, {"t": "연준 의장 기자회견 (12/10 04:30)", "b": "향후 경로 힌트."}],
-  "checkedAt": "2026-12-09T06:00:27.264878+09:00"
+  "checkedAt": "2026-12-09T14:20:00.241061+09:00"
 }
