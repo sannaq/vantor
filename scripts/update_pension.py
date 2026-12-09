@@ -1,84 +1,113 @@
 #!/usr/bin/env python3
-"""연기금 순매수·순매도 TOP5 (억원) — 한국거래소(KRX) 확정 자료.
+"""연기금 순매수·순매도 TOP5 (억원) — 한국투자증권 Open API.
 
-(12/09) 네이버·다음은 기관 안의 연기금을 따로 주지 않고, KRX 정보데이터시스템은 로그인이 필요하다.
-GitHub 비밀값 KRX_ID·KRX_PW(KRX 회원 아이디·비밀번호)로 pykrx 가 로그인해 받는다.
-- 결과는 feeds/flow.json 의 "pension" 키에 넣는다(update_flow.py 는 기존 키를 보존한다).
-- 비밀값이 없거나 로그인·조회가 실패하면 아무것도 바꾸지 않고 0 으로 끝낸다(수급 갱신을 막지 않음).
-- 이미 같은 날짜가 들어 있으면 다시 받지 않는다.
+(12/09) 네이버·다음은 기관 안의 연기금을 따로 주지 않고, KRX 는 로그인(카카오 가입은 자동화 불가)이 필요하다.
+한국투자증권 '종목별 투자자매매동향(일별)'(FHPTJ04160001) 의 기금 순매수 수량(fund_ntby_qty)을
+시총 상위 종목(update_flow.UNIVERSE, 외국인·기관 TOP5 와 같은 범위)마다 조회해 종가×수량으로 억원 환산한다.
+- GitHub 비밀값 KIS_APPKEY·KIS_APPSECRET 필요. 없거나 실패하면 아무것도 바꾸지 않고 0 으로 끝낸다.
+- 결과는 feeds/flow.json 의 "pension" 키(update_flow.py 는 기존 키를 보존한다).
+- 이미 같은 날짜가 있으면 토큰도 받지 않는다(KIS 는 잦은 토큰 발급을 제한한다).
 """
-import contextlib
-import io
 import json
 import os
 import sys
+import time
+import urllib.request
 from datetime import datetime, timedelta, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import update_flow as uf  # noqa: E402
+
 KST = timezone(timedelta(hours=9))
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "feeds", "flow.json")
+OUT = uf.OUT
+KIS = "https://openapi.koreainvestment.com:9443"
 
 
-def quiet(fn, *a):
-    # pykrx 는 로그인 아이디 등을 print 한다 → 공개 로그에 남지 않게 삼킨다
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        return fn(*a)
+def post_json(url, body):
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode())
 
 
-def fetch(day):
-    from pykrx import stock
-    rows = []
-    for mkt in ("KOSPI", "KOSDAQ"):
-        df = quiet(stock.get_market_net_purchases_of_equities, day, day, mkt, "연기금")
-        if df is None or df.empty:
-            continue
-        for _, r in df.iterrows():
-            v = float(r["순매수거래대금"]) / 1e8
-            if abs(v) >= 1:
-                rows.append((str(r["종목명"]), v))
-    return rows
+def token(key, sec):
+    return post_json(KIS + "/oauth2/tokenP", {"grant_type": "client_credentials", "appkey": key, "appsecret": sec})["access_token"]
+
+
+def investor_daily(tok, key, sec, code, day):
+    q = f"FID_COND_MRKT_DIV_CODE=J&FID_INPUT_ISCD={code}&FID_INPUT_DATE_1={day}&FID_ORG_ADJ_PRC=&FID_ETC_CLS_CODE="
+    req = urllib.request.Request(KIS + "/uapi/domestic-stock/v1/quotations/investor-trade-by-stock-daily?" + q, headers={
+        "content-type": "application/json; charset=utf-8", "authorization": "Bearer " + tok,
+        "appkey": key, "appsecret": sec, "tr_id": "FHPTJ04160001", "custtype": "P"})
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                j = json.loads(r.read().decode())
+            if j.get("rt_cd") == "0":
+                return j.get("output2") or []
+            if "초과" in str(j.get("msg1")):  # 초당 거래건수 초과
+                time.sleep(1)
+                continue
+            return []
+        except Exception:  # noqa
+            time.sleep(1 + i)
+    return []
+
+
+def universe():
+    out = []
+    for mkt, size in uf.UNIVERSE.items():
+        for page in range(1, size // 50 + 1):
+            for s in uf.get(f"/stocks/marketValue/{mkt}?page={page}&pageSize=50").get("stocks", []):
+                if s.get("stockEndType") == "stock":
+                    out.append((s["itemCode"], s["stockName"]))
+    return out
 
 
 def main():
-    if not (os.getenv("KRX_ID") and os.getenv("KRX_PW")):
-        print("연기금: KRX_ID·KRX_PW 비밀값 없음 — 건너뜀")
+    key, sec = os.getenv("KIS_APPKEY"), os.getenv("KIS_APPSECRET")
+    if not (key and sec):
+        print("연기금: KIS_APPKEY·KIS_APPSECRET 비밀값 없음 — 건너뜀")
         return 0
     try:
         old = json.load(open(OUT, encoding="utf-8"))
     except Exception:  # noqa
         print("연기금: flow.json 없음 — 건너뜀")
         return 0
-    have = (old.get("pension") or {}).get("date")
-    now = datetime.now(KST)
-    # 오늘 자료는 장 마감 확정(대략 16시) 뒤에만 의미가 있다 → 그 전에는 직전 거래일부터 본다
-    start = now if now.hour >= 16 else now - timedelta(days=1)
-    for back in range(0, 8):
-        d = start - timedelta(days=back)
-        if d.weekday() >= 5:
-            continue
-        day = d.strftime("%Y%m%d")
-        if day == have:
-            print("연기금: 이미 최신", day)
-            return 0
-        try:
-            rows = fetch(day)
-        except Exception as e:  # noqa
-            print("연기금 조회 실패:", type(e).__name__, str(e)[:200], file=sys.stderr)
-            return 0
-        if len(rows) < 10:  # 휴장일이거나 아직 집계 전
-            continue
-        buy = sorted([r for r in rows if r[1] > 0], key=lambda r: -r[1])[:5]
-        sell = sorted([r for r in rows if r[1] < 0], key=lambda r: r[1])[:5]
-        old["pension"] = {"date": day,
-                          "buy": [[n, int(round(v))] for n, v in buy],
-                          "sell": [[n, int(round(-v))] for n, v in sell]}
-        old["updated"] = now.strftime("%Y-%m-%d %H:%M")
-        with open(OUT, "w", encoding="utf-8") as f:
-            json.dump(old, f, ensure_ascii=False, indent=1)
-        print("연기금 갱신:", day, "순매수", len(buy), "순매도", len(sell))
+    # 기준일 = 외국인·기관 TOP5 와 같은 '직전 확정 거래일'
+    day = ((old.get("smart") or {}).get("date") or "").replace("-", "")
+    if not day:
+        print("연기금: 기준 거래일 없음 — 건너뜀")
         return 0
-    print("연기금: 최근 거래일 자료 없음(로그인 실패 가능)")
+    if (old.get("pension") or {}).get("date") == day:
+        print("연기금: 이미 최신", day)
+        return 0
+    try:
+        tok = token(key, sec)
+    except Exception as e:  # noqa
+        print("연기금: 토큰 발급 실패", type(e).__name__, file=sys.stderr)
+        return 0
+    rows, seen = [], 0
+    for code, name in universe():
+        for r in investor_daily(tok, key, sec, code, day):
+            if r.get("stck_bsop_date") == day:
+                seen += 1
+                v = uf.n(r.get("fund_ntby_qty")) * uf.n(r.get("stck_clpr")) / 1e8
+                if abs(v) >= 1:
+                    rows.append((name, v))
+                break
+        time.sleep(0.08)
+    if seen < 50:
+        print("연기금: 조회된 종목 부족", seen, "— 아직 집계 전이거나 키 문제")
+        return 0
+    buy = sorted([r for r in rows if r[1] > 0], key=lambda r: -r[1])[:5]
+    sell = sorted([r for r in rows if r[1] < 0], key=lambda r: r[1])[:5]
+    old["pension"] = {"date": day, "n": seen,
+                      "buy": [[n, int(round(v))] for n, v in buy],
+                      "sell": [[n, int(round(-v))] for n, v in sell]}
+    old["updated"] = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(old, f, ensure_ascii=False, indent=1)
+    print("연기금 갱신:", day, seen, "종목 · 순매수", len(buy), "순매도", len(sell))
     return 0
 
 

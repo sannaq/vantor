@@ -577,7 +577,7 @@ function renderSmart(){ if(typeof _glLive==='function')setTimeout(_glLive,0);
     +'<div style="display:grid;gap:16px">'
     +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🌐 외국인 '+lbl+' TOP</div>'+tbl(fList)+'</div>'
     +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏛️ 기관 '+lbl+' TOP</div>'+tbl(iList)+'</div>'
-    +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏦 연기금 '+lbl+' TOP'+(FLOWMETA&&FLOWMETA.pension&&FLOWMETA.pension.date?' <span style="font-weight:400;font-size:11px;color:var(--faint)">'+_ymdMD(FLOWMETA.pension.date)+' 확정 · 코스피·코스닥 전체</span>':'')+'</div>'+tbl(sell?SMART.pensionSell:SMART.pension)+'</div></div>';
+    +'<div><div style="font-size:12px;font-weight:800;margin-bottom:5px">🏦 연기금 '+lbl+' TOP'+(FLOWMETA&&FLOWMETA.pension&&FLOWMETA.pension.date?' <span style="font-weight:400;font-size:11px;color:var(--faint)">'+_ymdMD(FLOWMETA.pension.date)+' 확정 · 시총 상위</span>':'')+'</div>'+tbl(sell?SMART.pensionSell:SMART.pension)+'</div></div>';
   el.querySelectorAll('.smtog').forEach(function(b){ b.onclick=function(){ window._smartSide=b.dataset.s; renderSmart(); }; });
 }
 /* MARKET FLOW */
