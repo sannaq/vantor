@@ -3276,7 +3276,7 @@
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 12곳: 시놉시스·AutoZone·Sunbelt Rentals·Caseys General·SailPoint·GameStop·lululemon athletica·Core &·Navan·Ollie's Bargain·AeroVironment·Braze"
+      "t": "미국 실적 12곳: 시놉시스·AutoZone·Sunbelt Rentals·Caseys General·SailPoint·GameStop·lululemon athletica·Navan·Core &·AeroVironment·Ollie's Bargain·Braze"
      }
     ],
     "2026-12-09": [
@@ -3387,13 +3387,13 @@
      },
      {
       "c": "earn",
-      "t": "브로드컴·어도비 (장 마감 후)",
-      "tk": "AVGO,ADBE"
+      "t": "브로드컴 (시간 미정)",
+      "tk": "AVGO"
      },
      {
       "c": "earn",
       "lo": 1,
-      "t": "미국 실적 2곳: Chewy(전)·The Campbell's(전)"
+      "t": "미국 실적 3곳: 어도비·Chewy·The Campbell's"
      }
     ],
     "2026-12-10": [
@@ -3447,7 +3447,7 @@
       "c": "data",
       "lo": 1,
       "t": "美 재정수지",
-      "sub": "한국시간 12/11 04:00",
+      "sub": "한국시간 12/11 03:58",
       "kw": [
        "재정수지"
       ]
@@ -3533,13 +3533,6 @@
  ],
  "earnings": [
   {
-   "d": "2026-11-19",
-   "n": "월마트",
-   "tk": "WMT",
-   "auto": true,
-   "when": "B"
-  },
-  {
    "d": "2026-12-09",
    "n": "브로드컴",
    "tk": "AVGO",
@@ -3594,5 +3587,5 @@
    "auto": true
   }
  ],
- "checkedAt": "2026-12-10T18:14:59.953477+09:00"
+ "checkedAt": "2026-12-11T06:01:36.176236+09:00"
 }
