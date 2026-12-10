@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-10T23:12:21.961431+00:00",
+  "checkedAt": "2026-12-10T23:16:43.359945+00:00",
   "accounts": [
     {
       "label": "국내 모의계좌",
@@ -18,7 +18,7 @@
       "signalDate": "20261209",
       "updatedAt": "2026-12-10T23:12:08.477Z",
       "accountStatus": "feed_stale",
-      "recovery": "실행 중이거나 대기 중"
+      "recovery": "최근 1시간 안에 실행됨"
     },
     {
       "label": "미국 공식 비교",
