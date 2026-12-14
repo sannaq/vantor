@@ -6,5 +6,5 @@
     {"date": "2026-12-15", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "생산자물가(PPI)", "note": "물가 선행지표 — 금리 기대를 흔듦.", "src": "ff:Core PPI m/m", "fc": {"Core PPI m/m": "0.2%", "PPI m/m": "-0.2%"}},
     {"date": "2026-12-16", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "소매판매", "note": "소비 체력 확인. 강하면 금리 부담. (예상 -0.1% · 직전 0.6%)", "src": "ff:Core Retail Sales m/m", "fc": {"Core Retail Sales m/m": "-0.1%", "Retail Sales m/m": "0.0%"}}
   ],
-  "checkedAt": "2026-12-14T18:22:45.686608+09:00"
+  "checkedAt": "2026-12-15T06:00:33.549410+09:00"
 }
