@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-16T21:13:55.887902+00:00",
+  "checkedAt": "2026-12-16T21:14:20.041112+00:00",
   "accounts": [
     {
       "label": "국내 모의계좌",
@@ -25,7 +25,7 @@
       "sourceDate": "20261215",
       "valuationDate": "20261215",
       "signalDate": "20261215",
-      "updatedAt": "2026-12-16T20:44:04.371Z",
+      "updatedAt": "2026-12-16T21:13:49.478Z",
       "accountStatus": "ready"
     }
   ],
