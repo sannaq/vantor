@@ -95,6 +95,40 @@ async function alert(env, msg) {
   }).catch(() => {});
 }
 
+const FREESIS = "https://freesis.kofia.or.kr";
+const CORS = { "access-control-allow-origin": "*", "content-type": "application/json; charset=utf-8" };
+async function margin(req, ctx) {
+  const cache = caches.default, key = new Request("https://vantor-cache/margin-v1");
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+  const ymd = (d) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
+  const now = new Date(), from = new Date(now.getTime() - 100 * 864e5);
+  try {
+    const m = await fetch(FREESIS + "/stat/main.do", { headers: { "user-agent": ua } });
+    const cookie = (m.headers.getSetCookie ? m.headers.getSetCookie() : [m.headers.get("set-cookie") || ""])
+      .map((c) => c.split(";")[0]).filter(Boolean).join("; ");
+    await m.arrayBuffer();
+    const r = await fetch(FREESIS + "/meta/getMetaDataList.do", {
+      method: "POST",
+      headers: { "user-agent": ua, cookie, "content-type": "application/json; charset=UTF-8", origin: FREESIS,
+        "x-requested-with": "XMLHttpRequest", referer: FREESIS + "/stat/FreeSIS.do?parentDivId=MSIS10000000000000&serviceId=STATSCU0100000060" },
+      body: JSON.stringify({ dmSearch: { tmpV40: "1000000", tmpV41: "1", tmpV1: "D", tmpV45: ymd(from), tmpV46: ymd(now), OBJ_NM: "STATSCU0100000060BO" } }),
+    });
+    const t = await r.text();
+    const rows = (t.trim() ? JSON.parse(t).ds1 : null) || [];
+    if (!rows.length) return new Response(JSON.stringify({ ok: false, error: "empty", colo: req.cf && req.cf.colo }), { status: 502, headers: CORS });
+    // [날짜, 투자자예탁금(억), 위탁매매 미수금(억), 실제 반대매매(억), 비중(%)] — 원자료 백만원
+    const data = rows.sort((a, b) => (a.TMPV1 > b.TMPV1 ? 1 : -1)).slice(-60)
+      .map((x) => [x.TMPV1, Math.round(x.TMPV2 / 100), Math.round(x.TMPV5 / 100), Math.round(x.TMPV6 / 10) / 10, +x.TMPV7]);
+    const res = new Response(JSON.stringify({ ok: true, src: "금융투자협회", data }), { headers: { ...CORS, "cache-control": "public, max-age=10800" } });
+    ctx.waitUntil(cache.put(key, res.clone()));
+    return res;
+  } catch (e) {
+    return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e), colo: req.cf && req.cf.colo }), { status: 502, headers: CORS });
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     const d = new Date(event.scheduledTime);
@@ -109,8 +143,11 @@ export default {
     }
   },
   // 상태 확인: GET /?at=2026-11-13T07:40:00Z → 그 시각에 실행될 작업 목록 (실행은 안 함)
-  async fetch(req) {
-    const at = new URL(req.url).searchParams.get("at");
+  // (12/16) GET /margin → 금융투자협회 반대매매 (깃허브 서버는 해외라 차단됨 — 한국 방문자 요청이 한국 거점에서 받아온다)
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (url.pathname === "/margin") return margin(req, ctx);
+    const at = url.searchParams.get("at");
     const d = at ? new Date(at) : new Date();
     return Response.json({ at: d.toISOString(), due: due(d).map((t) => t.wf) });
   },

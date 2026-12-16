@@ -134,14 +134,31 @@ FREESIS = "https://freesis.kofia.or.kr"
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
 
+MARGIN_RELAY = "https://vantor-scheduler.wlsghman1.workers.dev/margin"
+
+
 def fetch_margin(now):
+    """(12/16) 깃허브 서버(미국)는 금융투자협회에 접속이 막혀 있어 클라우드플레어 예약기(/margin)를 거쳐 받는다. 실패하면 직접 한 번."""
+    try:
+        req = urllib.request.Request(MARGIN_RELAY, headers={"User-Agent": "vantor-flow"})
+        with urllib.request.urlopen(req, timeout=40) as r:
+            j = json.loads(r.read().decode())
+        if j.get("ok") and j.get("data"):
+            return j["data"]
+        print("  반대매매 중계: 실패", j.get("error"), j.get("colo"))
+    except Exception as e:  # noqa
+        print("  반대매매 중계: 호출 실패", type(e).__name__)
+    return fetch_margin_direct(now)
+
+
+def fetch_margin_direct(now):
     """금융투자협회 증시자금추이 — 첫 화면으로 세션 쿠키를 받은 뒤 같은 세션으로 자료 요청 (쿠키 없으면 빈 응답)."""
     op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     op.addheaders = [("User-Agent", UA)]
     body = json.dumps({"dmSearch": {"tmpV40": "1000000", "tmpV41": "1", "tmpV1": "D",
                                     "tmpV45": (now - timedelta(days=100)).strftime("%Y%m%d"),
                                     "tmpV46": now.strftime("%Y%m%d"), "OBJ_NM": "STATSCU0100000060BO"}}).encode()
-    for i in range(3):
+    for i in range(1):
         try:
             op.open(FREESIS + "/stat/main.do", timeout=20).read()
             req = urllib.request.Request(FREESIS + "/meta/getMetaDataList.do", data=body, headers={
