@@ -221,6 +221,9 @@ def fetch_ranks(tok, key, sec, now):
             if _plain(nm, cd) and pb >= MIN_PBMN:
                 rows.append({"n": nm, "c": cd, "ch": n(r.get("prdy_ctrt")), "px": int(n(r.get("stck_prpr"))), "pb": round(pb / 1e8),
                              "days": int(n(r.get("cnnt_ascn_dynu" if side == "up" else "cnnt_down_dynu")))})
+        # 응답 정렬이 섞여 오는 경우가 있어 방향을 다시 거르고 정렬한다 (급락에 +2.96% 가 섞였던 일, 12/16)
+        rows = [r for r in rows if (r["ch"] > 0 if side == "up" else r["ch"] < 0)]
+        rows.sort(key=lambda r: -r["ch"] if side == "up" else r["ch"])
         out[side] = rows[:20]
     time.sleep(0.3)
     j = kis(tok, key, sec, "/uapi/domestic-stock/v1/quotations/volume-rank", "FHPST01710000",
