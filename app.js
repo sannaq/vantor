@@ -591,11 +591,15 @@ function renderPension(){
 }
 /* (12/16) 공매도 · 공모주 일정 · 시장 과열 지표 — feeds/extra.json (한국투자증권, flow.yml 이 갱신) */
 var EXTRA=null;
-function loadExtraFeed(){ try{ fetch('feeds/extra.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(!j)return; EXTRA=j; renderShort(); renderIpo(); renderHeat(); renderRank(); if(typeof _glLive==='function')_glLive(); }).catch(function(){}); }catch(e){} }
+function loadExtraFeed(){ try{ fetch('feeds/extra.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(!j)return; EXTRA=j; renderShort(); renderIpo(); renderHeat(); renderRank(); _xMarginFallback(); if(typeof _glLive==='function')_glLive(); }).catch(function(){}); }catch(e){} }
 function _xEmpty(t){ return '<div style="color:var(--faint);font-size:12px;padding:6px 0">'+(t||'집계 중…')+'</div>'; }
 function _xPct(v){ return (v==null||!isFinite(v))?'—':'<span class="'+(v>0?'up':v<0?'down':'')+'">'+(v>0?'+':'')+(+v).toFixed(2)+'%</span>'; }
 function _xJo(v){ v=+v||0; return v>=10000?(v/10000).toLocaleString('ko-KR',{maximumFractionDigits:1})+'조':v.toLocaleString()+'억'; }
 function _xTog(cls,cur,list){ return '<div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">'+list.map(function(x){ var on=cur===x[0]; return '<button class="ibtn '+cls+'" data-s="'+x[0]+'" style="width:auto;padding:0 14px;border:1px solid '+(on?'var(--gold)':'var(--line)')+';border-radius:20px;font-weight:800;font-size:12.5px'+(on?';color:var(--gold)':'')+'">'+x[1]+'</button>'; }).join('')+'</div>'; }
+/* 반대매매 자료가 3일 넘게 묵었으면(깃허브 쪽 중계 실패) 보는 사람 브라우저가 예약기에서 직접 받아 채운다 */
+function _xMarginFallback(){ var M=EXTRA&&EXTRA.margin, last=M&&M.length?M[M.length-1][0]:'', lim=new Date(Date.now()-3*864e5+9*3600e3).toISOString().slice(0,10).replace(/-/g,'');
+  if(last&&last>=lim)return; if(window._xmfTried)return; window._xmfTried=1;
+  fetch('https://vantor-scheduler.wlsghman1.workers.dev/margin').then(function(r){return r.json();}).then(function(j){ if(j&&j.ok&&j.data&&j.data.length){ EXTRA.margin=j.data; renderHeat(); if(typeof _glLive==='function')_glLive(); } }).catch(function(){}); }
 function renderShort(){
   var el=$('#shortBox'); if(!el)return; var S=EXTRA&&EXTRA.short, side=window._shSide||'ratio';
   var d=$('#shortDate'); if(d)d.textContent=S&&S.date?_ymdMD(S.date)+' 확정 · 시총 상위 '+S.n+'종목':'';

@@ -17,6 +17,7 @@ import os
 import sys
 import time
 import http.cookiejar
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -141,16 +142,25 @@ MARGIN_RELAY = "https://vantor-scheduler.wlsghman1.workers.dev/margin"
 
 def fetch_margin(now):
     """(12/16) 깃허브 서버(미국)는 금융투자협회에 접속이 막혀 있어 클라우드플레어 예약기(/margin)를 거쳐 받는다. 실패하면 직접 한 번."""
-    try:
-        req = urllib.request.Request(MARGIN_RELAY, headers={"User-Agent": "vantor-flow"})
-        with urllib.request.urlopen(req, timeout=40) as r:
-            j = json.loads(r.read().decode())
-        if j.get("ok") and j.get("data"):
-            return j["data"]
-        print("  반대매매 중계: 실패", j.get("error"), j.get("colo"))
-    except Exception as e:  # noqa
-        print("  반대매매 중계: 호출 실패", type(e).__name__)
-    return fetch_margin_direct(now)
+    # 클라우드플레어 거점에 따라 가끔 금융투자협회가 막힌다 → 3번까지 다시 (실패해도 기존 자료 유지, 3시간 뒤 재시도)
+    for i in range(3):
+        try:
+            req = urllib.request.Request(MARGIN_RELAY, headers={"User-Agent": "vantor-flow"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                j = json.loads(r.read().decode())
+            if j.get("ok") and j.get("data"):
+                return j["data"]
+            print("  반대매매 중계: 실패", j.get("error"), j.get("colo"))
+        except urllib.error.HTTPError as e:
+            try:
+                b = json.loads(e.read().decode())
+            except Exception:  # noqa
+                b = {}
+            print("  반대매매 중계: HTTP", e.code, b.get("error"), b.get("colo"))
+        except Exception as e:  # noqa
+            print("  반대매매 중계: 호출 실패", type(e).__name__)
+        time.sleep(10)
+    return None
 
 
 def fetch_margin_direct(now):
