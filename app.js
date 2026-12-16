@@ -589,6 +589,63 @@ function renderPension(){
     +((rows&&rows.length)?'<table><tbody>'+rows.map(function(r,i){return '<tr><td class="l"><span class="rank">'+(i+1)+'</span> '+esc(String(r[0]))+'</td><td class="'+(sell?'down':'up')+'" style="font-weight:700">'+(sell?'−':'+')+r[1].toLocaleString()+'억</td></tr>';}).join('')+'</tbody></table>':'<div style="color:var(--faint);font-size:12px;padding:6px 0">집계 중…</div>');
   el.querySelectorAll('.pentog').forEach(function(b){ b.onclick=function(){ window._penSide=b.dataset.s; renderPension(); }; });
 }
+/* (12/16) 공매도 · 공모주 일정 · 시장 과열 지표 — feeds/extra.json (한국투자증권, flow.yml 이 갱신) */
+var EXTRA=null;
+function loadExtraFeed(){ try{ fetch('feeds/extra.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(!j)return; EXTRA=j; renderShort(); renderIpo(); renderHeat(); if(typeof _glLive==='function')_glLive(); }).catch(function(){}); }catch(e){} }
+function _xEmpty(t){ return '<div style="color:var(--faint);font-size:12px;padding:6px 0">'+(t||'집계 중…')+'</div>'; }
+function _xPct(v){ return (v==null||!isFinite(v))?'—':'<span class="'+(v>0?'up':v<0?'down':'')+'">'+(v>0?'+':'')+(+v).toFixed(2)+'%</span>'; }
+function _xJo(v){ v=+v||0; return v>=10000?(v/10000).toLocaleString('ko-KR',{maximumFractionDigits:1})+'조':v.toLocaleString()+'억'; }
+function _xTog(cls,cur,list){ return '<div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">'+list.map(function(x){ var on=cur===x[0]; return '<button class="ibtn '+cls+'" data-s="'+x[0]+'" style="width:auto;padding:0 14px;border:1px solid '+(on?'var(--gold)':'var(--line)')+';border-radius:20px;font-weight:800;font-size:12.5px'+(on?';color:var(--gold)':'')+'">'+x[1]+'</button>'; }).join('')+'</div>'; }
+function renderShort(){
+  var el=$('#shortBox'); if(!el)return; var S=EXTRA&&EXTRA.short, side=window._shSide||'ratio';
+  var d=$('#shortDate'); if(d)d.textContent=S&&S.date?_ymdMD(S.date)+' 확정 · 시총 상위 '+S.n+'종목':'';
+  if(!S){ el.innerHTML=_xEmpty(); return; }
+  var rows=S[side]||[];
+  var head='<tr><th class="l">종목</th><th>공매도 비중</th><th>'+(side==='surge'?'직전 5일 평균':'공매도 금액')+'</th><th>등락률</th></tr>';
+  el.innerHTML=_xTog('shtog',side,[['ratio','비중 상위'],['surge','갑자기 늘어난 종목'],['amount','금액 상위']])
+    +'<div style="font-size:12px;color:var(--sub);margin-bottom:8px">시총 상위 평균 공매도 비중 <b>'+S.avg+'%</b>'+(side==='surge'?' · 비중 3% 이상이면서 직전 5일 평균의 2배 넘은 종목':'')+'</div>'
+    +(rows.length?'<div style="overflow-x:auto"><table><thead>'+head+'</thead><tbody>'+rows.map(function(r,i){ return '<tr><td class="l"><span class="rank">'+(i+1)+'</span> '+esc(r.n)+'</td><td style="font-weight:700;color:'+(r.r>=10?'var(--gold)':'inherit')+'">'+r.r.toFixed(2)+'%</td><td>'+(side==='surge'?(r.avg5==null?'—':r.avg5.toFixed(2)+'%'):(+r.a).toLocaleString()+'억')+'</td><td>'+_xPct(r.ch)+'</td></tr>'; }).join('')+'</tbody></table></div>':_xEmpty(side==='surge'?'오늘은 갑자기 늘어난 종목이 없어요':''));
+  el.querySelectorAll('.shtog').forEach(function(b){ b.onclick=function(){ window._shSide=b.dataset.s; renderShort(); }; });
+}
+function _ipoState(x,today){ if(x.list&&x.list<=today)return ['상장','var(--faint)']; if(x.s0<=today&&today<=x.s1)return ['청약 중','var(--up)']; if(today<x.s0)return ['청약 예정','var(--gold)']; return [x.list?'상장 예정':'청약 마감','var(--sub)']; }
+function _kstToday(){ var d=new Date(Date.now()+9*3600e3); return d.toISOString().slice(0,10); }
+function _mdOf(s){ s=String(s||''); return s.length>=10?(+s.slice(5,7))+'/'+(+s.slice(8,10)):''; }
+function renderIpo(){
+  var el=$('#ipoBox'); if(!el)return; var L=EXTRA&&EXTRA.ipo;
+  var d=$('#ipoDate'); if(d)d.textContent=EXTRA&&EXTRA.checked?EXTRA.checked.slice(5).replace('-','/')+' 확인':'';
+  if(!L){ el.innerHTML=_xEmpty(); return; } if(!L.length){ el.innerHTML=_xEmpty('앞으로 45일 안에 잡힌 공모주 청약이 없어요'); return; }
+  var t=_kstToday();
+  el.innerHTML='<div style="overflow-x:auto"><table><thead><tr><th class="l">종목</th><th>상태</th><th>청약일</th><th>확정 공모가</th><th>환불일</th><th>상장일</th><th class="l">주관사</th></tr></thead><tbody>'
+    +L.map(function(x){ var st=_ipoState(x,t); return '<tr><td class="l" style="font-weight:700">'+esc(x.n)+'</td><td style="color:'+st[1]+';font-weight:700">'+st[0]+'</td><td>'+_mdOf(x.s0)+(x.s1&&x.s1!==x.s0?'~'+_mdOf(x.s1):'')+'</td><td>'+(x.px?x.px.toLocaleString()+'원':'미정')+'</td><td>'+(_mdOf(x.pay)||'—')+'</td><td>'+(_mdOf(x.list)||'미정')+'</td><td class="l" style="color:var(--sub)">'+esc(x.mgr)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+}
+function _spark(vals,color){ if(!vals||vals.length<2)return ''; var w=260,h=46,mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),rg=(mx-mn)||1;
+  var pts=vals.map(function(v,i){ return (i/(vals.length-1)*w).toFixed(1)+','+(h-3-(v-mn)/rg*(h-6)).toFixed(1); }).join(' ');
+  return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" style="width:100%;height:46px;display:block"><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.8"/></svg>'; }
+function renderHeat(){
+  var el=$('#heatBox'); if(!el)return; var F=EXTRA&&EXTRA.funds, C=EXTRA&&EXTRA.credit;
+  var d=$('#heatDate'); if(d)d.textContent=F&&F.length?_ymdMD(F[F.length-1][0])+' 기준':'';
+  if(!F||F.length<2){ el.innerHTML=_xEmpty(); return; }
+  var last=F[F.length-1], prev=F[F.length-2], m20=F[Math.max(0,F.length-21)];
+  var card=function(nm,i,desc,col){ var v=last[i], dv=v-prev[i], d20=m20[i]?(v/m20[i]-1)*100:null, series=F.map(function(r){return r[i];});
+    var hi=Math.max.apply(null,series), lo=Math.min.apply(null,series);
+    return '<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0"><div style="font-size:12.5px;font-weight:800">'+nm+'</div><div style="font-size:11px;color:var(--faint);margin:2px 0 6px">'+desc+'</div>'
+      +'<div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums">'+_xJo(v)+'</div>'
+      +'<div style="font-size:12px;margin:2px 0 6px">전일 <span class="'+(dv>0?'up':dv<0?'down':'')+'">'+(dv>0?'+':'')+dv.toLocaleString()+'억</span> · 20일 '+_xPct(d20)+'</div>'
+      +_spark(series,col)+'<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint)"><span>'+_ymdMD(F[0][0])+' · 최저 '+_xJo(lo)+'</span><span>최고 '+_xJo(hi)+' · '+_ymdMD(last[0])+'</span></div></div>'; };
+  var ratio=last[2]/last[1]*100, rs=F.map(function(r){ return r[1]?r[2]/r[1]*100:0; }), rhi=Math.max.apply(null,rs), rlo=Math.min.apply(null,rs), pos=rhi>rlo?Math.round((ratio-rlo)/(rhi-rlo)*100):50;
+  var ct=C&&C.top||[];
+  el.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">'
+    +card('💵 고객 예탁금',1,'주식 사려고 증권사에 넣어둔 돈 — 늘면 대기 매수세','#2ebd85')
+    +card('💳 신용융자 잔고',2,'빚내서 산 주식(빚투) — 많을수록 하락 때 매물 위험','#e0a83e')
+    +card('⏳ 미수금',3,'외상으로 산 뒤 아직 안 갚은 돈 — 못 갚으면 반대매매','#e0384b')+'</div>'
+    +'<div style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px"><div style="font-size:12.5px;font-weight:800">📏 빚투 비율 = 신용융자 ÷ 예탁금</div>'
+    +'<div style="font-size:22px;font-weight:800;margin:4px 0">'+ratio.toFixed(1)+'%</div>'
+    +'<div style="position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#2ebd85,#e0a83e,#e0384b)"><i style="position:absolute;left:calc('+pos+'% - 6px);top:-4px;width:12px;height:16px;border-radius:3px;background:var(--ink);border:2px solid var(--panel)"></i></div>'
+    +'<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);margin-top:4px"><span>최근 '+F.length+'거래일 최저 '+rlo.toFixed(1)+'%</span><span>최고 '+rhi.toFixed(1)+'%</span></div>'
+    +'<div style="font-size:11.5px;color:var(--sub);margin-top:6px">예탁금보다 빚이 빠르게 늘면 과열 신호예요. 막대 위치는 최근 '+F.length+'거래일 안에서의 위치입니다.</div></div>'
+    +'<div style="margin-top:16px;font-size:13px;font-weight:800">💳 신용잔고율 상위 — 빚으로 산 비중이 큰 종목 <span style="font-size:11px;color:var(--faint);font-weight:600">'+(C&&C.date?_ymdMD(C.date)+' 기준':'')+'</span></div>'
+    +(ct.length?'<div style="overflow-x:auto"><table><thead><tr><th class="l">종목</th><th>신용잔고율</th><th>잔고 증감</th><th>등락률</th></tr></thead><tbody>'+ct.map(function(r,i){ return '<tr><td class="l"><span class="rank">'+(i+1)+'</span> '+esc(r.n)+'</td><td style="font-weight:700">'+r.rate.toFixed(2)+'%</td><td>'+_xPct(r.inc)+'</td><td>'+_xPct(r.ch)+'</td></tr>'; }).join('')+'</tbody></table></div>':_xEmpty());
+}
 /* MARKET FLOW */
 /* (11/17) 시장 폭 막대 — 오늘 오른 종목·내린 종목 수를 막대 하나로 (네이버 증권 방식) */
 function _breadthBar(compact){ var b=FLOW.breadth;
@@ -2343,7 +2400,7 @@ function renderGlance(force){ var el=$('#glance'); if(!el)return; if(!force&&Dat
       T.push(tile('reco','📊','추천 실제 성과',Hs.length?Hs.slice(0,2).map(function(H){ var g=tr.agg['h'+H]; return '<div class="gl-r"><span>'+H+'일 TOP10</span>'+pp(g.top)+'<b style="font-weight:600">적중 '+(g.hitT==null?'—':Math.round(g.hitT*100)+'%')+'</b></div><div class="gl-r"><span>'+H+'일 추천 전체</span>'+pp(g.buy)+'<b style="font-weight:600">적중 '+(g.hitB==null?'—':Math.round(g.hitB*100)+'%')+'</b></div>'; }).join('')+'<div class="gl-s">시장 평균 대비 · '+_vsDate(tr.start)+'부터 기록</div>':'<div class="gl-s">첫 결과 대기 중</div>')); }
     // 실시간 타일 자리 (레이더·종목·스마트머니·관심) — _glLive 가 채운다
     T.splice(2,0,'<div class="gl-t" data-gv="radar" id="gl-radar"></div>');
-    T.push('<div class="gl-t" data-gv="market" id="gl-smart"></div>','<div class="gl-t" data-gv="pension" id="gl-pension"></div>','<div class="gl-t" data-gv="stock" id="gl-stock"></div>');
+    T.push('<div class="gl-t" data-gv="market" id="gl-smart"></div>','<div class="gl-t" data-gv="pension" id="gl-pension"></div>','<div class="gl-t" data-gv="short" id="gl-short"></div>','<div class="gl-t" data-gv="heat" id="gl-heat"></div>','<div class="gl-t" data-gv="ipo" id="gl-ipo"></div>','<div class="gl-t" data-gv="stock" id="gl-stock"></div>');
     // 8 뉴스
     if(nw&&nw.KR){ T.push(tile('news','📰','뉴스 <small>'+E(String(nw.updated||'').slice(11))+'</small>',nw.KR.slice(0,4).map(function(n){ return '<div class="gl-n">'+E(n.title)+'</div>'; }).join(''))); }
     T.push('<div class="gl-t" data-gv="watch" id="gl-watch"></div>');
@@ -2352,7 +2409,7 @@ function renderGlance(force){ var el=$('#glance'); if(!el)return; if(!force&&Dat
     T.push(tile('ai','🧰','도구','<div class="gl-r" data-go="ai" style="cursor:pointer"><span>🤖 차트 분석 도우미</span><b style="font-weight:600;color:var(--faint)">›</b></div><div class="gl-s" style="white-space:normal;margin:0 0 6px">종목·차트 사진으로 지지·저항·추세 읽기</div>'
       +'<div class="gl-r" data-go="learn" style="cursor:pointer"><span>📚 스터디</span><b style="font-weight:600;color:var(--faint)">›</b></div><div class="gl-s" style="white-space:normal;margin:0">차트·지표·수급 기초부터 차근차근</div>'));
     // 홈 순서 (10/19 사용자 결정, 네이버·토스식): ① 시장·심리·추천 ② 지금 움직임(레이더·포착·수급·스마트머니) ③ 브리핑·일정·뉴스·관심 ④ 성과·AI·스터디
-    var GL_ORDER=['gl-mkt','😱','🧭','🇺🇸','gl-radar','gl-stock','💰','gl-smart','gl-pension','📝','📅','📰','gl-watch','📊','🧰'];
+    var GL_ORDER=['gl-mkt','😱','🧭','🇺🇸','gl-radar','gl-stock','💰','gl-smart','gl-pension','gl-short','gl-heat','📝','📅','gl-ipo','📰','gl-watch','📊','🧰'];
     var _gk=function(h){ for(var i=0;i<GL_ORDER.length;i++){ if(h.indexOf(GL_ORDER[i].indexOf('gl-')===0?'id="'+GL_ORDER[i]+'"':'<div class="gl-h">'+GL_ORDER[i])>=0)return i; } return 99; };
     T=T.map(function(h,i){ return [h,_gk(h),i]; }).sort(function(a,b){ return a[1]-b[1]||a[2]-b[2]; }).map(function(x){ return x[0]; });
     /* 폰 첫 화면 = 앱처럼 (2026-11-11 사용자 '가'): 위 요약(코스피·나스닥100·공포탐욕·오늘 추천 1~3위) + 아래 메뉴 아이콘 3×3. PC 는 기존 타일 그대로 */
@@ -2403,6 +2460,13 @@ function _glLive(){ if(!$('#gl-radar'))return;
   $('#gl-smart').innerHTML=H('💰','스마트 머니 <small>순매수</small>')+((sm.foreign&&sm.foreign.length)?'<div class="gl-r"><span style="color:var(--faint)">외국인</span></div>'+sm.foreign.slice(0,2).map(function(r){ return '<div class="gl-r"><span>'+esc(String(r[0]))+'</span>'+W(r[1])+'</div>'; }).join('')+'<div class="gl-r"><span style="color:var(--faint)">기관</span></div>'+(sm.inst||[]).slice(0,2).map(function(r){ return '<div class="gl-r"><span>'+esc(String(r[0]))+'</span>'+W(r[1])+'</div>'; }).join(''):'<div class="gl-s">집계 중…</div>');
   var pz=(typeof FLOWMETA!=='undefined'&&FLOWMETA&&FLOWMETA.pension)||null, gp=$('#gl-pension');
   if(gp)gp.innerHTML=H('🏦','연기금 <small>'+(pz&&pz.date?_ymdMD(pz.date)+' 확정':'')+'</small>')+(pz&&pz.buy&&pz.buy.length?'<div class="gl-r"><span style="color:var(--faint)">순매수</span></div>'+pz.buy.slice(0,3).map(function(r){ return '<div class="gl-r"><span>'+esc(String(r[0]))+'</span>'+W(r[1])+'</div>'; }).join('')+((pz.sell||[]).length?'<div class="gl-r"><span style="color:var(--faint)">순매도</span></div>'+pz.sell.slice(0,1).map(function(r){ return '<div class="gl-r"><span>'+esc(String(r[0]))+'</span><b class="down" style="font-weight:700">−'+(+r[1]).toLocaleString()+'억</b></div>'; }).join(''):''):'<div class="gl-s">집계 중…</div>');
+  var X=(typeof EXTRA!=='undefined'&&EXTRA)||null, gs=$('#gl-short'), gh=$('#gl-heat'), gi=$('#gl-ipo');
+  if(gs){ var S=X&&X.short; gs.innerHTML=H('📉','공매도 <small>'+(S&&S.date?_ymdMD(S.date)+' 확정':'')+'</small>')+(S&&S.ratio&&S.ratio.length?'<div class="gl-r"><span style="color:var(--faint)">비중 상위 · 평균 '+S.avg+'%</span></div>'+S.ratio.slice(0,3).map(function(r){ return '<div class="gl-r"><span>'+esc(r.n)+'</span><b style="font-weight:700">'+r.r.toFixed(1)+'%</b></div>'; }).join('')+(S.surge&&S.surge.length?'<div class="gl-r"><span>급증 '+esc(S.surge[0].n)+'</span><b style="font-weight:600">'+S.surge[0].avg5.toFixed(1)+'→'+S.surge[0].r.toFixed(1)+'%</b></div>':''):'<div class="gl-s">집계 중…</div>'); }
+  if(gh){ var F=X&&X.funds; if(F&&F.length>1){ var l=F[F.length-1], pv=F[F.length-2], dd=function(i){ var v=l[i]-pv[i]; return '<span class="'+(v>0?'up':v<0?'down':'')+'" style="font-size:11px">'+(v>0?'+':'')+v.toLocaleString()+'억</span>'; };
+      gh.innerHTML=H('🌡️','시장 과열 <small>'+_ymdMD(l[0])+'</small>')+'<div class="gl-r"><span>고객 예탁금</span><b>'+_xJo(l[1])+'</b>'+dd(1)+'</div><div class="gl-r"><span>신용융자(빚투)</span><b>'+_xJo(l[2])+'</b>'+dd(2)+'</div><div class="gl-r"><span>미수금</span><b>'+_xJo(l[3])+'</b>'+dd(3)+'</div><div class="gl-r"><span>빚투 비율</span><b>'+(l[2]/l[1]*100).toFixed(1)+'%</b></div>'; }
+    else gh.innerHTML=H('🌡️','시장 과열')+'<div class="gl-s">집계 중…</div>'; }
+  if(gi){ var I=X&&X.ipo, t0=_kstToday(), up=(I||[]).filter(function(x){ return !(x.list&&x.list<=t0)&&x.s1>=t0; }).slice(0,3), lst=(I||[]).filter(function(x){ return x.list&&x.list>=t0; }).slice(0,1);
+    gi.innerHTML=H('🆕','공모주 일정')+(I?((up.length?up.map(function(x){ var st=_ipoState(x,t0); return '<div class="gl-r"><span>'+esc(x.n)+'</span><b style="font-weight:600;color:'+st[1]+'">'+(st[0]==='청약 중'?'청약 중':_mdOf(x.s0)+' 청약')+'</b></div>'; }).join(''):'<div class="gl-s">다가오는 청약 없음</div>')+(lst.length?'<div class="gl-r"><span>상장 '+esc(lst[0].n)+'</span><b style="font-weight:600">'+_mdOf(lst[0].list)+'</b></div>':'')):'<div class="gl-s">집계 중…</div>'); }
   var wl=(typeof WATCH!=='undefined'&&WATCH)||[], pool=rd.concat(kb), nmOf=function(c){ var x=pool.filter(function(y){return y.c===c;})[0]; if(x)return NM(x); var p=((window._glPk&&window._glPk.top)||[]).filter(function(y){return y.c===c;})[0]; return p?esc(p.n):esc(c); };
   $('#gl-watch').innerHTML=H('⭐','관심 종목 <small>'+wl.length+'개</small>')+(wl.length?wl.slice(0,4).map(function(c){ var x=pool.filter(function(y){return y.c===c;})[0]; return '<div class="gl-r"><span>'+nmOf(c)+'</span>'+(x?P(x.ch):'')+'</div>'; }).join(''):_glWatchEmpty());
 }
@@ -2416,8 +2480,8 @@ setTimeout(function(){ if(typeof coinMode!=='undefined'&&!coinMode&&$('#v-home')
 setInterval(function(){ var g=$('#glance'); if(g&&g.style.display!=='none'&&$('#v-home')&&$('#v-home').classList.contains('on'))renderGlance(true); },5*60000);
 /* ═══ 메뉴 9개 개편 (2026-10-19 사용자 결정: B 정리형 + 폰 하단 탭바) ═══
    메뉴 하나에 화면 여러 개를 묶고, 묶음 안에서는 #subtabs 로 오간다. 옛 화면 id(radar·recohist·ai·news)는 그대로라 기존 링크·#주소도 그대로 된다. */
-var NAV_GROUPS={ market:[['market','📊 히트맵·업종'],['radar','🎯 레이더']], reco:[['reco','🧭 오늘 추천'],['recohist','📈 추천 변동'],['recoval','🧪 검증·성과']],
-  stock:[['stock','🔎 종목'],['ai','🤖 AI 차트 분석']], brief:[['brief','📋 브리핑'],['news','📰 뉴스']] };
+var NAV_GROUPS={ market:[['market','📊 히트맵·업종'],['radar','🎯 레이더'],['pension','🏦 연기금'],['short','📉 공매도'],['heat','🌡️ 과열 지표']], reco:[['reco','🧭 오늘 추천'],['recohist','📈 추천 변동'],['recoval','🧪 검증·성과']],
+  stock:[['stock','🔎 종목'],['ai','🤖 AI 차트 분석']], brief:[['brief','📋 브리핑'],['news','📰 뉴스']], events:[['events','📅 이벤트'],['ipo','🆕 공모주']] };
 var NAV_OF={}; Object.keys(NAV_GROUPS).forEach(function(g){ NAV_GROUPS[g].forEach(function(x){ NAV_OF[x[0]]=g; }); });
 function _renderSubtabs(v){ var el=$('#subtabs'); if(!el)return; var g=NAV_GROUPS[NAV_OF[v]];
   if(!g||coinMode){ el.classList.remove('on'); el.innerHTML=''; return; }
@@ -5543,7 +5607,7 @@ window.renderHomeEvents=renderHomeEvents;
 window.renderEconCal=renderEconCal;
 window._ecalSet=function(k){ _ecalMkt=k; renderEconCal('#econCal'); renderEconCal('#eventsPanel'); };
 window._ecalImpToggle=function(){ _ecalImp=(_ecalImp>=3)?0:3; renderEconCal('#econCal'); renderEconCal('#eventsPanel'); };
-initCards(); renderSummary(); renderBriefAll(); renderBriefing(); _loadBriefs(); _loadEcal(); _loadPubNotice(); _loadRecos(); loadFlowFeed(); setInterval(loadFlowFeed,300000);
+initCards(); renderSummary(); renderBriefAll(); renderBriefing(); _loadBriefs(); _loadEcal(); _loadPubNotice(); _loadRecos(); loadFlowFeed(); setInterval(loadFlowFeed,300000); loadExtraFeed(); setInterval(loadExtraFeed,600000);
 if(PROXY){ loadKisRadar(); loadKisMarket(); loadBriefData(); loadUsIdx(); setInterval(loadKisRadar,60000); setInterval(loadKisMarket,60000); setInterval(loadBriefData,90000); setInterval(loadUsIdx,60000); } // 실데이터: RADAR·MARKET 1분, 브리핑 US 90초, 나스닥·S&P 1분
 setInterval(fetchNews,300000);
 /* ===== 첫 진입 스플래시 — 풀블리드 좌우 분할 + 캔들 배경 ===== */

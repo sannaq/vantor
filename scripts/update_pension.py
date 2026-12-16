@@ -30,7 +30,18 @@ def post_json(url, body):
 
 
 def token(key, sec):
-    return post_json(KIS + "/oauth2/tokenP", {"grant_type": "client_credentials", "appkey": key, "appsecret": sec})["access_token"]
+    # (12/16) 같은 실행 안의 다른 단계(update_extra.py)와 토큰을 나눠 쓴다 — KIS 는 토큰 발급을 1분 1회로 제한한다.
+    f = os.getenv("KIS_TOKEN_FILE")
+    if f and os.path.exists(f):
+        t = open(f).read().strip()
+        if t:
+            return t
+    t = post_json(KIS + "/oauth2/tokenP", {"grant_type": "client_credentials", "appkey": key, "appsecret": sec})["access_token"]
+    if f:
+        with open(f, "w") as fh:
+            fh.write(t)
+        os.chmod(f, 0o600)
+    return t
 
 
 def investor_daily(tok, key, sec, code, day):

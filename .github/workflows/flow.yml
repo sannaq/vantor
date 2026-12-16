@@ -45,7 +45,16 @@ jobs:
         env:
           KIS_APPKEY: ${{ secrets.KIS_APPKEY }}
           KIS_APPSECRET: ${{ secrets.KIS_APPSECRET }}
+          KIS_TOKEN_FILE: ${{ runner.temp }}/kis.tok
         run: python3 scripts/update_pension.py
+      - name: 공매도 · 공모주 일정 · 시장 과열 지표 (한국투자증권)
+        continue-on-error: true
+        env:
+          KIS_APPKEY: ${{ secrets.KIS_APPKEY }}
+          KIS_APPSECRET: ${{ secrets.KIS_APPSECRET }}
+          KIS_TOKEN_FILE: ${{ runner.temp }}/kis.tok
+          EXTRA_FORCE: ${{ github.event.inputs.chain == 'extra' && '1' || '0' }}
+        run: python3 scripts/update_extra.py
       - name: 수급 디스코드 알림 (장중 급변 · 저녁 종목별 확정)
         continue-on-error: true
         env:
@@ -53,7 +62,7 @@ jobs:
         run: python3 scripts/flow_alert.py
       - name: 변경분 올리기
         run: |
-          git add feeds/flow.json feeds/stock-list.json feeds/industries.json feeds/news-main.json
+          git add feeds/flow.json feeds/stock-list.json feeds/industries.json feeds/news-main.json; [ -f feeds/extra.json ] && git add feeds/extra.json
           if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
           git config user.name "github-actions[bot]"; git config user.email "41898099+github-actions[bot]@users.noreply.github.com"  # pull --rebase 도 커밋을 만든다
           git -c user.name="github-actions[bot]" -c user.email="41898099+github-actions[bot]@users.noreply.github.com" \
