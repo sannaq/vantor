@@ -58,7 +58,22 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898099+github-actions[bot]@users.noreply.github.com"  # pull --rebase 도 커밋을 만든다
           git -c user.name="github-actions[bot]" -c user.email="41898099+github-actions[bot]@users.noreply.github.com" \
             commit -m "auto $(TZ=Asia/Seoul date '+%F %H:%M') 수급 갱신"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          base=$(git rev-parse HEAD~1)   # 이 실행이 받아온 시점
+          for i in 1 2 3; do
+            if git pull --rebase -q; then git push -q && exit 0
+            else
+              git rebase --abort 2>/dev/null || true
+              # (12/16) 같은 시각에 수급 작업이 두 번 시작되면, 먼저 끝난 쪽이 수급 자료를 이미 올려
+              # 늦은 쪽이 충돌로 실패했다(하루 15번 안팎 ❌). 그사이 다른 실행이 수급 자료를 올렸으면
+              # 그 자료가 최신이므로 이쪽은 올리지 않고 성공으로 끝낸다. 그 밖의 충돌은 그대로 실패.
+              git fetch -q origin main
+              if [ -n "$(git log --format=%h "$base..origin/main" -- feeds/flow.json)" ]; then
+                echo "::notice::다른 수급 실행이 먼저 최신 자료를 올려 이번 결과는 올리지 않습니다 (중복 실행)"
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
           exit 1
 
   chain:
