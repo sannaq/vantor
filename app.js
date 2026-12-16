@@ -621,6 +621,13 @@ function renderIpo(){
 function _spark(vals,color){ if(!vals||vals.length<2)return ''; var w=260,h=46,mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),rg=(mx-mn)||1;
   var pts=vals.map(function(v,i){ return (i/(vals.length-1)*w).toFixed(1)+','+(h-3-(v-mn)/rg*(h-6)).toFixed(1); }).join(' ');
   return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" style="width:100%;height:46px;display:block"><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.8"/></svg>'; }
+/* (12/16) 반대매매 — 금융투자협회 증시자금추이 (EXTRA.margin: [날짜, 예탁금, 미수금, 반대매매(억), 비중%]) */
+function _xForced(){ var M=EXTRA&&EXTRA.margin; if(!M||M.length<2)return '';
+  var l=M[M.length-1], p=M[M.length-2], s=M.map(function(r){return r[3];}), avg=s.reduce(function(a,b){return a+b;},0)/s.length, hi=Math.max.apply(null,s), dv=l[3]-p[3];
+  return '<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0"><div style="font-size:12.5px;font-weight:800">🔻 반대매매</div><div style="font-size:11px;color:var(--faint);margin:2px 0 6px">미수금을 못 갚아 증권사가 강제로 판 금액 — 급증하면 투매 신호</div>'
+    +'<div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums">'+(+l[3]).toLocaleString('ko-KR',{maximumFractionDigits:1})+'억</div>'
+    +'<div style="font-size:12px;margin:2px 0 6px">전일 <span class="'+(dv>0?'up':dv<0?'down':'')+'">'+(dv>0?'+':'')+dv.toFixed(1)+'억</span> · 미수금 대비 <b>'+l[4]+'%</b> · '+M.length+'일 평균 '+avg.toFixed(1)+'억</div>'
+    +_spark(s,'#8b5cf6')+'<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint)"><span>'+_ymdMD(M[0][0])+'</span><span>최고 '+hi.toLocaleString('ko-KR',{maximumFractionDigits:1})+'억 · '+_ymdMD(l[0])+' · 금융투자협회</span></div></div>'; }
 function renderHeat(){
   var el=$('#heatBox'); if(!el)return; var F=EXTRA&&EXTRA.funds, C=EXTRA&&EXTRA.credit;
   var d=$('#heatDate'); if(d)d.textContent=F&&F.length?_ymdMD(F[F.length-1][0])+' 기준':'';
@@ -637,7 +644,7 @@ function renderHeat(){
   el.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">'
     +card('💵 고객 예탁금',1,'주식 사려고 증권사에 넣어둔 돈 — 늘면 대기 매수세','#2ebd85')
     +card('💳 신용융자 잔고',2,'빚내서 산 주식(빚투) — 많을수록 하락 때 매물 위험','#e0a83e')
-    +card('⏳ 미수금',3,'외상으로 산 뒤 아직 안 갚은 돈 — 못 갚으면 반대매매','#e0384b')+'</div>'
+    +card('⏳ 미수금',3,'외상으로 산 뒤 아직 안 갚은 돈 — 못 갚으면 반대매매','#e0384b')+_xForced()+'</div>'
     +'<div style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px"><div style="font-size:12.5px;font-weight:800">📏 빚투 비율 = 신용융자 ÷ 예탁금</div>'
     +'<div style="font-size:22px;font-weight:800;margin:4px 0">'+ratio.toFixed(1)+'%</div>'
     +'<div style="position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#2ebd85,#e0a83e,#e0384b)"><i style="position:absolute;left:calc('+pos+'% - 6px);top:-4px;width:12px;height:16px;border-radius:3px;background:var(--ink);border:2px solid var(--panel)"></i></div>'
@@ -2463,7 +2470,7 @@ function _glLive(){ if(!$('#gl-radar'))return;
   var X=(typeof EXTRA!=='undefined'&&EXTRA)||null, gs=$('#gl-short'), gh=$('#gl-heat'), gi=$('#gl-ipo');
   if(gs){ var S=X&&X.short; gs.innerHTML=H('📉','공매도 <small>'+(S&&S.date?_ymdMD(S.date)+' 확정':'')+'</small>')+(S&&S.ratio&&S.ratio.length?'<div class="gl-r"><span style="color:var(--faint)">비중 상위 · 평균 '+S.avg+'%</span></div>'+S.ratio.slice(0,3).map(function(r){ return '<div class="gl-r"><span>'+esc(r.n)+'</span><b style="font-weight:700">'+r.r.toFixed(1)+'%</b></div>'; }).join('')+(S.surge&&S.surge.length?'<div class="gl-r"><span>급증 '+esc(S.surge[0].n)+'</span><b style="font-weight:600">'+S.surge[0].avg5.toFixed(1)+'→'+S.surge[0].r.toFixed(1)+'%</b></div>':''):'<div class="gl-s">집계 중…</div>'); }
   if(gh){ var F=X&&X.funds; if(F&&F.length>1){ var l=F[F.length-1], pv=F[F.length-2], dd=function(i){ var v=l[i]-pv[i]; return '<span class="'+(v>0?'up':v<0?'down':'')+'" style="font-size:11px">'+(v>0?'+':'')+v.toLocaleString()+'억</span>'; };
-      gh.innerHTML=H('🌡️','시장 과열 <small>'+_ymdMD(l[0])+'</small>')+'<div class="gl-r"><span>고객 예탁금</span><b>'+_xJo(l[1])+'</b>'+dd(1)+'</div><div class="gl-r"><span>신용융자(빚투)</span><b>'+_xJo(l[2])+'</b>'+dd(2)+'</div><div class="gl-r"><span>미수금</span><b>'+_xJo(l[3])+'</b>'+dd(3)+'</div><div class="gl-r"><span>빚투 비율</span><b>'+(l[2]/l[1]*100).toFixed(1)+'%</b></div>'; }
+      gh.innerHTML=H('🌡️','시장 과열 <small>'+_ymdMD(l[0])+'</small>')+'<div class="gl-r"><span>고객 예탁금</span><b>'+_xJo(l[1])+'</b>'+dd(1)+'</div><div class="gl-r"><span>신용융자(빚투)</span><b>'+_xJo(l[2])+'</b>'+dd(2)+'</div><div class="gl-r"><span>미수금</span><b>'+_xJo(l[3])+'</b>'+dd(3)+'</div><div class="gl-r"><span>빚투 비율</span><b>'+(l[2]/l[1]*100).toFixed(1)+'%</b></div>'+(function(){ var M=X.margin; if(!M||!M.length)return ''; var m=M[M.length-1]; return '<div class="gl-r"><span>반대매매 '+_ymdMD(m[0])+'</span><b>'+(+m[3]).toLocaleString('ko-KR',{maximumFractionDigits:1})+'억</b></div>'; })(); }
     else gh.innerHTML=H('🌡️','시장 과열')+'<div class="gl-s">집계 중…</div>'; }
   if(gi){ var I=X&&X.ipo, t0=_kstToday(), up=(I||[]).filter(function(x){ return !(x.list&&x.list<=t0)&&x.s1>=t0; }).slice(0,3), lst=(I||[]).filter(function(x){ return x.list&&x.list>=t0; }).slice(0,1);
     gi.innerHTML=H('🆕','공모주 일정')+(I?((up.length?up.map(function(x){ var st=_ipoState(x,t0); return '<div class="gl-r"><span>'+esc(x.n)+'</span><b style="font-weight:600;color:'+st[1]+'">'+(st[0]==='청약 중'?'청약 중':_mdOf(x.s0)+' 청약')+'</b></div>'; }).join(''):'<div class="gl-s">다가오는 청약 없음</div>')+(lst.length?'<div class="gl-r"><span>상장 '+esc(lst[0].n)+'</span><b style="font-weight:600">'+_mdOf(lst[0].list)+'</b></div>':'')):'<div class="gl-s">집계 중…</div>'); }

@@ -6,6 +6,7 @@
 - ipo   : 공모주 청약 일정(HHKDB669108C0) — 7일 전 ~ 45일 뒤.
 - funds : 증시자금 종합(FHKST649100C0) — 고객예탁금·신용융자잔고·미수금 (억원), 최근 60거래일.
 - credit: 신용잔고율 상위(FHKST17010000) — 빚으로 산 비중이 높은 종목.
+- margin: (12/16) 금융투자협회 FreeSIS '증시자금추이' — 위탁매매 미수금·실제 반대매매 금액(억원)·비중(%). 키 불필요, 세션 쿠키만.
 비밀값(KIS_APPKEY·KIS_APPSECRET)이 없거나 실패하면 기존 파일을 그대로 두고 0 으로 끝낸다.
 공매도는 기준일이 바뀔 때만, 나머지는 3시간에 한 번만 다시 받는다.
 """
@@ -13,6 +14,7 @@ import json
 import os
 import sys
 import time
+import http.cookiejar
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -128,6 +130,37 @@ def fetch_funds(tok, key, sec, now):
              int(n(r.get("uncl_amt"))), round(n(r.get("bstp_nmix_prpr")), 2)] for r in rows]
 
 
+FREESIS = "https://freesis.kofia.or.kr"
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
+def fetch_margin(now):
+    """금융투자협회 증시자금추이 — 첫 화면으로 세션 쿠키를 받은 뒤 같은 세션으로 자료 요청 (쿠키 없으면 빈 응답)."""
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    op.addheaders = [("User-Agent", UA)]
+    body = json.dumps({"dmSearch": {"tmpV40": "1000000", "tmpV41": "1", "tmpV1": "D",
+                                    "tmpV45": (now - timedelta(days=100)).strftime("%Y%m%d"),
+                                    "tmpV46": now.strftime("%Y%m%d"), "OBJ_NM": "STATSCU0100000060BO"}}).encode()
+    for i in range(3):
+        try:
+            op.open(FREESIS + "/stat/main.do", timeout=20).read()
+            req = urllib.request.Request(FREESIS + "/meta/getMetaDataList.do", data=body, headers={
+                "Content-Type": "application/json; charset=UTF-8", "Origin": FREESIS, "X-Requested-With": "XMLHttpRequest",
+                "Referer": FREESIS + "/stat/FreeSIS.do?parentDivId=MSIS10000000000000&serviceId=STATSCU0100000060"})
+            raw = op.open(req, timeout=20).read().decode()
+            rows = json.loads(raw).get("ds1") or [] if raw.strip() else []
+            if rows:
+                rows = sorted(rows, key=lambda r: r.get("TMPV1") or "")[-60:]
+                # [날짜, 투자자예탁금(억), 위탁매매 미수금(억), 실제 반대매매(억), 미수금 대비 반대매매 비중(%)] — 원자료 단위 백만원
+                return [[r["TMPV1"], round(n(r.get("TMPV2")) / 100), round(n(r.get("TMPV5")) / 100),
+                         round(n(r.get("TMPV6")) / 100, 1), n(r.get("TMPV7"))] for r in rows]
+            print("  금융투자협회: 빈 응답", i + 1)
+        except Exception as e:  # noqa
+            print("  금융투자협회: 호출 실패", type(e).__name__)
+        time.sleep(3 + i * 3)
+    return None
+
+
 def fetch_credit(tok, key, sec):
     j = kis(tok, key, sec, "/uapi/domestic-stock/v1/ranking/credit-balance", "FHKST17010000",
             dict(FID_COND_SCR_DIV_CODE="11701", FID_INPUT_ISCD="0000", FID_OPTION="2",
@@ -177,6 +210,10 @@ def main():
     new = dict(old)
     msg = []
     if need_rest:
+        margin = fetch_margin(now)
+        if margin:
+            new["margin"] = margin
+            msg.append(f"반대매매 {margin[-1][0]}")
         ipo = fetch_ipo(tok, key, sec, now)
         if ipo is not None:
             new["ipo"] = ipo
@@ -195,7 +232,7 @@ def main():
         if short:
             new["short"] = short
             msg.append(f"공매도 {short['date']} {short['n']}종목")
-    data_keys = ("ipo", "funds", "credit", "short")
+    data_keys = ("ipo", "funds", "credit", "short", "margin")
     same = bool(old) and all(new.get(k) == old.get(k) for k in data_keys)
     new["updated"] = old.get("updated") if same else now.strftime("%Y-%m-%d %H:%M")
     with open(OUT, "w", encoding="utf-8") as f:
