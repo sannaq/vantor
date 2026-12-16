@@ -6,6 +6,8 @@
 - ipo   : 공모주 청약 일정(HHKDB669108C0) — 7일 전 ~ 45일 뒤.
 - funds : 증시자금 종합(FHKST649100C0) — 고객예탁금·신용융자잔고·미수금 (억원), 최근 60거래일.
 - credit: 신용잔고율 상위(FHKST17010000) — 빚으로 산 비중이 높은 종목.
+- ranks : (12/16, 네이버 증권 '순위'·토스 '인기' 참고) 장중 30분마다 — 인기(관심 등록 상위)·급등·급락·거래량 급증.
+           ETF·ETN·동전주 제외, 거래대금 30억 미만 제외(사용자 원칙: 거래량이 항상 중요).
 - margin: (12/16) 금융투자협회 FreeSIS '증시자금추이' — 위탁매매 미수금·실제 반대매매 금액(억원)·비중(%). 키 불필요, 세션 쿠키만.
 비밀값(KIS_APPKEY·KIS_APPSECRET)이 없거나 실패하면 기존 파일을 그대로 두고 0 으로 끝낸다.
 공매도는 기준일이 바뀔 때만, 나머지는 3시간에 한 번만 다시 받는다.
@@ -178,6 +180,54 @@ def fetch_margin_direct(now):
     return None
 
 
+MIN_PBMN = 30e8  # 거래대금 30억 미만 종목은 순위에서 뺀다
+ETF_WORDS = ("KODEX", "TIGER", "KBSTAR", "RISE", "ACE", "SOL", "HANARO", "KOSEF", "ARIRANG", "PLUS", "TIMEFOLIO", "KIWOOM", "1Q", "WON", "BNK", "마이다스", "ETN", "히어로즈", "VITA", "UNICORN", "TRUSTON", "에셋플러스", "DAISHIN343", "파워")
+
+
+def _plain(name, code):
+    code = str(code or "")
+    return code[:1].isdigit() and not any(w in str(name) for w in ETF_WORDS)
+
+
+def fetch_ranks(tok, key, sec, now):
+    out = {"at": now.strftime("%Y-%m-%d %H:%M")}
+    j = kis(tok, key, sec, "/uapi/domestic-stock/v1/ranking/top-interest-stock", "FHPST01800000",
+            dict(FID_INPUT_ISCD_2="000000", FID_COND_MRKT_DIV_CODE="J", FID_COND_SCR_DIV_CODE="20180", FID_INPUT_ISCD="0000",
+                 FID_TRGT_CLS_CODE="0", FID_TRGT_EXLS_CLS_CODE="0", FID_INPUT_PRICE_1="", FID_INPUT_PRICE_2="",
+                 FID_VOL_CNT="", FID_DIV_CLS_CODE="0", FID_INPUT_CNT_1="1"))
+    out["pop"] = [{"n": r.get("hts_kor_isnm"), "c": r.get("mksc_shrn_iscd"), "reg": int(n(r.get("inter_issu_reg_csnu"))),
+                   "ch": n(r.get("prdy_ctrt")), "pb": round(n(r.get("acml_tr_pbmn")) / 1e8)}
+                  for r in (j or {}).get("output") or [] if _plain(r.get("hts_kor_isnm"), r.get("mksc_shrn_iscd"))][:20]
+    for side, sort in (("up", "0"), ("down", "1")):
+        time.sleep(0.3)
+        j = kis(tok, key, sec, "/uapi/domestic-stock/v1/ranking/fluctuation", "FHPST01700000",
+                dict(fid_cond_mrkt_div_code="J", fid_cond_scr_div_code="20170", fid_input_iscd="0000", fid_rank_sort_cls_code=sort,
+                     fid_input_cnt_1="0", fid_prc_cls_code="0", fid_input_price_1="1000", fid_input_price_2="", fid_vol_cnt="100000",
+                     fid_trgt_cls_code="0", fid_trgt_exls_cls_code="0", fid_div_cls_code="0", fid_rsfl_rate1="", fid_rsfl_rate2=""))
+        rows = []
+        for r in (j or {}).get("output") or []:
+            nm, cd = r.get("hts_kor_isnm"), r.get("stck_shrn_iscd")
+            pb = n(r.get("acml_tr_pbmn")) or n(r.get("acml_vol")) * n(r.get("stck_prpr"))
+            if _plain(nm, cd) and pb >= MIN_PBMN:
+                rows.append({"n": nm, "c": cd, "ch": n(r.get("prdy_ctrt")), "px": int(n(r.get("stck_prpr"))), "pb": round(pb / 1e8),
+                             "days": int(n(r.get("cnnt_ascn_dynu" if side == "up" else "cnnt_down_dynu")))})
+        out[side] = rows[:20]
+    time.sleep(0.3)
+    j = kis(tok, key, sec, "/uapi/domestic-stock/v1/quotations/volume-rank", "FHPST01710000",
+            dict(FID_COND_MRKT_DIV_CODE="J", FID_COND_SCR_DIV_CODE="20171", FID_INPUT_ISCD="0000", FID_DIV_CLS_CODE="1",
+                 FID_BLNG_CLS_CODE="1", FID_TRGT_CLS_CODE="111111111", FID_TRGT_EXLS_CLS_CODE="1111111111",
+                 FID_INPUT_PRICE_1="1000", FID_INPUT_PRICE_2="", FID_VOL_CNT="100000", FID_INPUT_DATE_1=""))
+    rows = []
+    for r in (j or {}).get("output") or []:
+        nm, cd, pb = r.get("hts_kor_isnm"), r.get("mksc_shrn_iscd"), n(r.get("acml_tr_pbmn"))
+        if _plain(nm, cd) and pb >= MIN_PBMN:
+            rows.append({"n": nm, "c": cd, "inc": round(n(r.get("vol_inrt"))), "ch": n(r.get("prdy_ctrt")),
+                         "px": int(n(r.get("stck_prpr"))), "pb": round(pb / 1e8)})
+    out["vol"] = rows[:20]
+    print(f"  순위: 인기 {len(out['pop'])} · 급등 {len(out['up'])} · 급락 {len(out['down'])} · 거래 급증 {len(out['vol'])}")
+    return out if (out["pop"] or out["up"]) else None
+
+
 def fetch_credit(tok, key, sec):
     j = kis(tok, key, sec, "/uapi/domestic-stock/v1/ranking/credit-balance", "FHKST17010000",
             dict(FID_COND_SCR_DIV_CODE="11701", FID_INPUT_ISCD="0000", FID_OPTION="2",
@@ -214,9 +264,19 @@ def main():
     except ValueError:
         last = None
     need_rest = last is None or now - last >= timedelta(hours=3)
+    # 순위: 평일 09:00~16:00 장중엔 25분마다, 그 밖에는 오늘 것이 없을 때(장 마감 확정본) 한 번
+    hm = now.strftime("%H%M")
+    try:
+        r_at = datetime.strptime((old.get("ranks") or {}).get("at", ""), "%Y-%m-%d %H:%M").replace(tzinfo=KST)
+    except ValueError:
+        r_at = None
+    weekday = now.weekday() < 5 and smart_day != ""
+    need_ranks = weekday and hm >= "0905" and (
+        r_at is None or r_at.date() != now.date() or ("0905" <= hm <= "1600" and now - r_at >= timedelta(minutes=25))
+        or (r_at.strftime("%H%M") < "1535" and hm > "1535"))
     if os.getenv("EXTRA_FORCE") == "1":
-        need_short = need_rest = True
-    if not (need_short or need_rest):
+        need_short = need_rest = need_ranks = True
+    if not (need_short or need_rest or need_ranks):
         print("추가 자료: 이미 최신")
         return 0
     try:
@@ -244,12 +304,17 @@ def main():
             new["credit"] = credit
             msg.append(f"신용잔고 {credit['date']}")
         new["checked"] = now.strftime("%Y-%m-%d %H:%M")
+    if need_ranks:
+        ranks = fetch_ranks(tok, key, sec, now)
+        if ranks:
+            new["ranks"] = ranks
+            msg.append(f"순위 {ranks['at'][11:]}")
     if need_short:
         short = fetch_short(tok, key, sec, now)
         if short:
             new["short"] = short
             msg.append(f"공매도 {short['date']} {short['n']}종목")
-    data_keys = ("ipo", "funds", "credit", "short", "margin")
+    data_keys = ("ipo", "funds", "credit", "short", "margin", "ranks")
     same = bool(old) and all(new.get(k) == old.get(k) for k in data_keys)
     new["updated"] = old.get("updated") if same else now.strftime("%Y-%m-%d %H:%M")
     with open(OUT, "w", encoding="utf-8") as f:
