@@ -8,6 +8,8 @@
 - credit: 신용잔고율 상위(FHKST17010000) — 빚으로 산 비중이 높은 종목.
 - ranks : (12/16, 네이버 증권 '순위'·토스 '인기' 참고) 장중 30분마다 — 인기(관심 등록 상위)·급등·급락·거래량 급증.
            ETF·ETN·동전주 제외, 거래대금 30억 미만 제외(사용자 원칙: 거래량이 항상 중요).
+- div   : (12/17, 네이버 증권 배당 메뉴 참고) 시총 상위 종목별 배당 일정(HHKDB669102C0)으로 최근 1년 현금배당 합계 ÷ 현재가 = 배당수익률.
+           앞으로 90일 안 배당 기준일 달력(금액 미정이면 직전 같은 종류 배당을 참고값으로). 하루 한 번.
 - margin: (12/16) 금융투자협회 FreeSIS '증시자금추이' — 위탁매매 미수금·실제 반대매매 금액(억원)·비중(%). 키 불필요, 세션 쿠키만.
 비밀값(KIS_APPKEY·KIS_APPSECRET)이 없거나 실패하면 기존 파일을 그대로 두고 0 으로 끝낸다.
 공매도는 기준일이 바뀔 때만, 나머지는 3시간에 한 번만 다시 받는다.
@@ -241,6 +243,52 @@ def fetch_ranks(tok, key, sec, now):
     return out if (out["pop"] or out["up"]) else None
 
 
+def fetch_div(tok, key, sec, now):
+    uni = []
+    for mkt, size in uf.UNIVERSE.items():
+        for page in range(1, size // 50 + 1):
+            for x in uf.get(f"/stocks/marketValue/{mkt}?page={page}&pageSize=50").get("stocks", []):
+                if x.get("stockEndType") == "stock":
+                    uni.append((x["itemCode"], x["stockName"], n(str(x.get("closePrice", "0")).replace(",", ""))))
+    today = now.strftime("%Y%m%d")
+    y_ago = (now - timedelta(days=365)).strftime("%Y%m%d")
+    q0 = dict(CTS="", GB1="0", F_DT=(now - timedelta(days=400)).strftime("%Y%m%d"),
+              T_DT=(now + timedelta(days=90)).strftime("%Y%m%d"), HIGH_GB="")
+    top, cal, seen = [], [], 0
+    for code, name, px in uni:
+        j = kis(tok, key, sec, "/uapi/domestic-stock/v1/ksdinfo/dividend", "HHKDB669102C0", dict(q0, SHT_CD=code))
+        time.sleep(0.08)
+        rows = (j or {}).get("output1") or []
+        if j is None:
+            continue
+        seen += 1
+        past = [r for r in rows if y_ago < (r.get("record_date") or "") <= today and n(r.get("per_sto_divi_amt")) > 0]
+        amt = sum(n(r.get("per_sto_divi_amt")) for r in past)
+        if amt > 0 and px > 0:
+            kinds = sorted({r.get("divi_kind") for r in past})
+            top.append({"n": name, "c": code, "y": round(amt / px * 100, 2), "amt": int(amt), "px": int(px), "cnt": len(past),
+                        "kind": "·".join(k for k in kinds if k)})
+        for r in rows:
+            d = r.get("record_date") or ""
+            if today <= d:
+                a = n(r.get("per_sto_divi_amt"))
+                ref = None
+                if a <= 0:  # 금액 미정 → 직전 같은 종류(결산/분기/중간) 배당을 참고값으로
+                    prev = [x for x in rows if (x.get("record_date") or "") < d and x.get("divi_kind") == r.get("divi_kind")
+                            and n(x.get("per_sto_divi_amt")) > 0]
+                    ref = int(n(prev[0].get("per_sto_divi_amt"))) if prev else None
+                if a > 0 or ref:
+                    cal.append({"n": name, "c": code, "d": d, "kind": r.get("divi_kind"), "amt": int(a) or None, "ref": ref,
+                                "y": round(((a or ref) / px) * 100, 2) if px else None,
+                                "pay": (r.get("divi_pay_dt") or "").replace("/", "-")})
+    if seen < 50:
+        print("배당: 조회된 종목 부족", seen)
+        return None
+    top.sort(key=lambda x: -x["y"])
+    cal.sort(key=lambda x: (x["d"], -(x["y"] or 0)))
+    return {"date": today, "n": seen, "paid": len(top), "top": top[:30], "cal": cal[:60]}
+
+
 def fetch_credit(tok, key, sec):
     j = kis(tok, key, sec, "/uapi/domestic-stock/v1/ranking/credit-balance", "FHKST17010000",
             dict(FID_COND_SCR_DIV_CODE="11701", FID_INPUT_ISCD="0000", FID_OPTION="2",
@@ -277,6 +325,7 @@ def main():
     except ValueError:
         last = None
     need_rest = last is None or now - last >= timedelta(hours=3)
+    need_div = (old.get("div") or {}).get("date") != now.strftime("%Y%m%d") and now.strftime("%H%M") >= "0800"
     # 순위: 평일 09:00~16:00 장중엔 25분마다, 그 밖에는 오늘 것이 없을 때(장 마감 확정본) 한 번
     hm = now.strftime("%H%M")
     try:
@@ -288,8 +337,8 @@ def main():
         r_at is None or r_at.date() != now.date() or ("0905" <= hm <= "1600" and now - r_at >= timedelta(minutes=25))
         or (r_at.strftime("%H%M") < "1535" and hm > "1535"))
     if os.getenv("EXTRA_FORCE") == "1":
-        need_short = need_rest = need_ranks = True
-    if not (need_short or need_rest or need_ranks):
+        need_short = need_rest = need_ranks = need_div = True
+    if not (need_short or need_rest or need_ranks or need_div):
         print("추가 자료: 이미 최신")
         return 0
     try:
@@ -322,12 +371,17 @@ def main():
         if ranks:
             new["ranks"] = ranks
             msg.append(f"순위 {ranks['at'][11:]}")
+    if need_div:
+        div = fetch_div(tok, key, sec, now)
+        if div:
+            new["div"] = div
+            msg.append(f"배당 {div['paid']}/{div['n']}종목 · 기준일 {len(div['cal'])}건")
     if need_short:
         short = fetch_short(tok, key, sec, now)
         if short:
             new["short"] = short
             msg.append(f"공매도 {short['date']} {short['n']}종목")
-    data_keys = ("ipo", "funds", "credit", "short", "margin", "ranks")
+    data_keys = ("ipo", "funds", "credit", "short", "margin", "ranks", "div")
     same = bool(old) and all(new.get(k) == old.get(k) for k in data_keys)
     new["updated"] = old.get("updated") if same else now.strftime("%Y-%m-%d %H:%M")
     with open(OUT, "w", encoding="utf-8") as f:
