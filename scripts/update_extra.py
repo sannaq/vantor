@@ -286,7 +286,7 @@ def fetch_div(tok, key, sec, now):
         return None
     top.sort(key=lambda x: -x["y"])
     cal.sort(key=lambda x: (x["d"], -(x["y"] or 0)))
-    return {"date": today, "n": seen, "paid": len(top), "top": top[:30], "cal": cal[:60]}
+    return {"date": today, "n": seen, "paid": len(top), "top": top[:30], "cal": cal[:150]}
 
 
 def fetch_credit(tok, key, sec):
