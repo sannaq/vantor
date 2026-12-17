@@ -6,11 +6,11 @@
   "dayNotes": {},
   "events": [
     {"date": "2026-12-15", "time": "22:30", "market": "US", "type": "data", "imp": 3, "title": "생산자물가(PPI)", "note": "CPI 선행 성격. 기업 원가 압력 확인. (예상 0.2% · 직전 0.3%)", "src": "ff:Core PPI m/m", "fc": {"Core PPI m/m": "0.2%", "PPI m/m": "-0.1%"}, "result": {"v": "**전월비 -0.1%** (예상 -0.1%) · 근원 전월비 0.4% (예상 0.2%) — 예상 수준", "verdict": "neutral"}, "rx": {"day": "2026-12-15", "mk": "US", "items": [["S&P500", -1.3, "pct"], ["나스닥", -0.87, "pct"], ["미 10년물", -2, "bp"], ["달러지수", -0.19, "pct"]]}},
-    {"date": "2026-12-16", "time": "22:30", "market": "US", "type": "data", "imp": 3, "title": "소매판매", "note": "소비 체력 확인. 강하면 금리 부담. (예상 -0.1% · 직전 0.6%)", "src": "ff:Core Retail Sales m/m", "fc": {"Core Retail Sales m/m": "-0.1%", "Retail Sales m/m": "0.0%"}},
+    {"date": "2026-12-16", "time": "22:30", "market": "US", "type": "data", "imp": 3, "title": "소매판매", "note": "소비 체력 확인. 강하면 금리 부담. (예상 -0.1% · 직전 0.6%)", "src": "ff:Core Retail Sales m/m", "fc": {"Core Retail Sales m/m": "-0.1%", "Retail Sales m/m": "0.0%"}, "rx": {"day": "2026-12-16", "mk": "US", "items": [["S&P500", 1.17, "pct"], ["나스닥", 1.48, "pct"], ["미 10년물", 6, "bp"], ["달러지수", 0.72, "pct"]]}},
     {"date": "2026-12-17", "time": "22:30", "market": "US", "type": "data", "imp": 1, "title": "지역 제조업 지수", "note": "제조업 체감 경기 참고. (예상 11.8 · 직전 6.3)", "src": "ff:Philly Fed Manufacturing Index", "fc": {"Philly Fed Manufacturing Index": "12.3"}},
     {"date": "2026-12-19", "time": "00:00", "market": "US", "type": "data", "imp": 2, "title": "미시간대 소비자심리", "note": "소비 심리와 함께 나오는 기대 인플레이션이 관건. (예상 55.8 · 직전 55.7)", "src": "ff:Revised UoM Consumer Sentiment"},
     {"date": "2026-12-19", "time": "00:00", "market": "US", "type": "data", "imp": 2, "title": "미시간대 기대 인플레이션", "note": "기대 물가가 오르면 금리 부담. (직전 3.5%)", "src": "ff:Revised UoM Inflation Expectations"}
   ],
   "keys": [{"t": "생산자물가(PPI) (12/15 22:30)", "b": "CPI 선행 성격. 기업 원가 압력 확인. (예상 0.2% · 직전 0.3%)"}, {"t": "소매판매 (12/16 22:30)", "b": "소비 체력 확인. 강하면 금리 부담. (예상 -0.1% · 직전 0.6%)"}],
-  "checkedAt": "2026-12-17T06:00:24.359060+09:00"
+  "checkedAt": "2026-12-17T10:42:52.633128+09:00"
 }
