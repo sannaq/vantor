@@ -1,15 +1,14 @@
 {
-  "checkedAt": "2026-12-18T08:14:03.559212+00:00",
+  "checkedAt": "2026-12-18T08:14:29.238605+00:00",
   "accounts": [
     {
       "label": "국내 모의계좌",
-      "status": "delayed",
+      "status": "current",
       "sourceDate": "20261218",
-      "valuationDate": "20261217",
+      "valuationDate": "20261218",
       "signalDate": "20261218",
-      "updatedAt": "2026-12-18T07:46:09.718Z",
-      "accountStatus": "feed_stale",
-      "recovery": "실행 중이거나 대기 중"
+      "updatedAt": "2026-12-18T08:14:02.667Z",
+      "accountStatus": "api_error"
     },
     {
       "label": "미국 모의계좌",
@@ -17,7 +16,7 @@
       "sourceDate": "20261217",
       "valuationDate": "20261217",
       "signalDate": "20261217",
-      "updatedAt": "2026-12-18T07:46:23.582Z",
+      "updatedAt": "2026-12-18T08:14:16.221Z",
       "accountStatus": "waiting_evidence"
     },
     {
