@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-19T03:31:46.289050+00:00",
+  "checkedAt": "2026-12-19T03:42:08.630118+00:00",
   "accounts": [
     {
       "label": "국내 모의계좌",
@@ -27,7 +27,7 @@
       "signalDate": "20261216",
       "updatedAt": "2026-12-17T22:45:47.072Z",
       "accountStatus": "update_failed",
-      "recovery": "실행 중이거나 대기 중"
+      "recovery": "최근 1시간 안에 실행됨"
     }
   ],
   "sources": [
@@ -35,8 +35,8 @@
       "id": "news",
       "label": "뉴스",
       "status": "current",
-      "updatedAt": "2026-12-19T12:11:00+09:00",
-      "validUntil": "2026-12-19T13:41:00+09:00",
+      "updatedAt": "2026-12-19T12:41:00+09:00",
+      "validUntil": "2026-12-19T14:11:00+09:00",
       "reason": "30분 수집 주기 · 마지막 수집 후 90분 초과 시 재요청"
     },
     {
