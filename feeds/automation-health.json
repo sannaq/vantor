@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-20T21:15:08.917875+00:00",
+  "checkedAt": "2026-12-20T21:29:32.925129+00:00",
   "accounts": [
     {
       "label": "국내 모의계좌",
@@ -42,11 +42,12 @@
     {
       "id": "calendar",
       "label": "일정",
-      "status": "current",
-      "updatedAt": "2026-12-20T08:44:45.206777+09:00",
+      "status": "delayed",
+      "updatedAt": "2026-12-21T06:00:27.908042+09:00",
       "expectedWeek": "2026-12-14",
       "validUntil": "2026-12-21T07:00:00+09:00",
-      "reason": "매일 06시 갱신 · 07시부터 수집 시각과 주간 범위 확인"
+      "reason": "매일 06시 갱신 · 07시부터 수집 시각과 주간 범위 확인",
+      "recovery": "실행 중이거나 대기 중"
     }
   ],
   "failureAlertConfigured": true
