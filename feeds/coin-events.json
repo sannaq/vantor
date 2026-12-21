@@ -6,5 +6,5 @@
     {"date": "2026-12-23", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "PCE 물가지수", "note": "연준 핵심 물가 — 금리·달러 민감한 크립토에 직결.", "src": "ff:Core PCE Price Index m/m", "fc": {"Core PCE Price Index m/m": "0.2%"}},
     {"date": "2026-12-23", "time": "22:30", "market": "COIN", "type": "data", "imp": 3, "title": "GDP 성장률", "note": "경기 방향 — 위험자산 심리에 영향.", "src": "ff:Final GDP q/q", "fc": {"Final GDP q/q": "4.3%"}}
   ],
-  "checkedAt": "2026-12-21T06:00:27.908042+09:00"
+  "checkedAt": "2026-12-21T09:13:29.870790+09:00"
 }
