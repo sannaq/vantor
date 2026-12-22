@@ -19,10 +19,17 @@ export async function advancePortfolio(account, market, load, now = Date.now(), 
   const needed = [...new Map([...account.positions,...account.pending].map(p=>[p.symbol,p])).values()];
   const histories = new Map();
   for (const p of needed) histories.set(p.symbol, await load(market, market === 'US' ? p.rc : p.symbol));
+  // Halted: has history, but no valid bar for the latest two reference sessions.
+  // A one-session gap still aborts, since that is usually lagging data, not a halt.
+  const prior = reference.length > 1 ? reference.at(-2)[0] : latestDate;
+  const halted = new Set(account.positions.filter(p => {
+    const last = (histories.get(p.symbol) || []).filter(validBar).map(r => r[0]).sort().at(-1);
+    return last && last < prior;
+  }).map(p => p.symbol));
   let next = account;
   for (const b of reference.filter(b=>b[0] > (account.lastDate || latestDate))) {
     const bars = Object.fromEntries([...histories].map(([symbol,rows])=>[symbol,rows.find(r=>r[0]===b[0])]));
-    next = advanceDay(next,b[0],bars);
+    next = advanceDay(next,b[0],bars,{halted});
   }
   return { account: next, latestDate }; // atomic catch-up: no partial assignment on failure
 }

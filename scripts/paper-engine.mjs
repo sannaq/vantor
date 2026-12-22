@@ -10,6 +10,8 @@ export function newAccount(market) {
     costRate: market === 'KR' ? .0025 : .0015 };
 }
 
+export const HALT_SETTLE_DAYS = 5;
+
 export function validBar(b) {
   return Array.isArray(b) && b.length >= 6 && /^\d{8}$/.test(b[0]) && b.slice(1, 6).every(Number.isFinite) &&
     b.slice(1, 5).every(n => n > 0) && b[5] > 0 &&
@@ -24,12 +26,17 @@ export function mark(account) {
 
 // Call only for a complete trading session. A missing bar aborts the whole
 // transition, preserving the last coherent portfolio for a later retry.
-export function advanceDay(original, date, bars) {
+export function advanceDay(original, date, bars, { halted = new Set() } = {}) {
   if (original.lastDate && date <= original.lastDate) return structuredClone(original);
   const hasBar = p => validBar(bars[p.symbol]) && bars[p.symbol][0] === date;
   // Held positions need a price; pending orders without one are cancelled below
   // (e.g. delisted after a merger), so one dead ticker cannot freeze the account.
-  for (const p of original.positions) if (!hasBar(p)) throw new Error('price_data_missing');
+  // A held stock without a bar aborts the day (data may simply lag) unless the caller marked
+  // it halted (no valid bar for 2+ consecutive sessions, e.g. merger close or exchange halt).
+  // Halted holdings are valued at their last trade and not traded; after HALT_SETTLE_DAYS
+  // sessions they are settled at that price so one dead ticker cannot freeze the account
+  // (2026-12-22: IRDM halted after the Rocket Lab merger froze the US formula accounts).
+  for (const p of original.positions) if (!hasBar(p) && !halted.has(p.symbol)) throw new Error('price_data_missing');
   const a = structuredClone(original), fee = a.costRate;
   const sell = (p, quantity, price, reason) => {
     const proceeds = quantity * price * (1 - fee);
@@ -39,7 +46,7 @@ export function advanceDay(original, date, bars) {
   };
   // Accepted orders are valid for the next observed exchange session only.
   // Recheck accepted risk limits against opening equity before filling orders.
-  const openingEquity = () => a.cash + a.positions.reduce((sum,p) => sum + p.quantity * bars[p.symbol][1], 0);
+  const openingEquity = () => a.cash + a.positions.reduce((sum,p) => sum + p.quantity * (hasBar(p) ? bars[p.symbol][1] : p.lastPrice), 0);
   if (openingEquity() <= a.peakEquity * .85) a.paused = true;
   const pending = a.pending; a.pending = [];
   const cancel = (p, reason) => {
@@ -83,6 +90,12 @@ export function advanceDay(original, date, bars) {
       reviewId: p.reviewId || null, price, cost: p.quantity * price * fee, reason: p.signalKind === 'formula' ? 'formula_limit_entry' : 'reviewed_limit_entry' });
   }
   for (const p of a.positions) {
+    if (!hasBar(p)) {
+      p.haltDays = (p.haltDays || 0) + 1; p.haltedSince ||= date;
+      if (p.haltDays >= HALT_SETTLE_DAYS) sell(p, p.quantity, p.lastPrice, 'halted_settle');
+      continue;
+    }
+    if (p.haltDays) { delete p.haltDays; delete p.haltedSince; }
     const [, open, high, low, close] = bars[p.symbol]; p.heldDays++; p.lastPrice = close;
     // Stops win ambiguous same-bar collisions. Gaps are filled at the open,
     // so realized losses may exceed the planned 1% risk budget.

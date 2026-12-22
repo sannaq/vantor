@@ -108,3 +108,14 @@ test('pending order without a session bar is cancelled; held position without on
   const d = newAccount('US'); d.positions = [{ ...position(), symbol: 'DV' }];
   assert.throws(() => advanceDay(d, '20261201', {}), /price_data_missing/);
 });
+test('halted holding is valued at last price, then settled after the limit', async () => {
+  const { HALT_SETTLE_DAYS } = await import('../scripts/paper-engine.mjs');
+  const a = newAccount('US'); a.positions = [position(), { ...position(), symbol: 'OK' }]; a.cash -= 2000;
+  const ok = d => ({ OK: [d, 100, 101, 99, 100, 1000] }), halted = new Set(['TEST']);
+  let b = advanceDay(a, '20261201', ok('20261201'), { halted });
+  assert.equal(b.positions.length, 2); assert.equal(b.positions.find(p => p.symbol === 'TEST').haltDays, 1);
+  assert.equal(b.equity, b.cash + 2000);
+  for (let i = 2; i <= HALT_SETTLE_DAYS; i++) b = advanceDay(b, '2026120' + i, ok('2026120' + i), { halted });
+  assert.deepEqual(b.positions.map(p => p.symbol), ['OK']);
+  assert.equal(b.trades.at(-1).reason, 'halted_settle'); assert.equal(b.trades.at(-1).price, 100);
+});

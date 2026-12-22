@@ -59,3 +59,8 @@ test('filing coverage includes verified filings when news or AI fails, including
  {symbol:'D',sourceDate:'1',status:'waiting_evidence',evidenceReason:'sec_access_denied'}];
  assert.deepEqual(evidenceCoverage(reviews,'1'),{checked:4,verified:3,officialIr:1,held:3});
 });
+test('a holding with no bar for two sessions is treated as halted instead of freezing',async()=>{
+  const a=newAccount('KR');a.positions=[held()];a.cash-=1000;a.lastDate='20261030';
+  const r=await advancePortfolio(a,'KR',async(_m,c)=>c==='005930'?[bar('20261030'),bar('20261102'),bar('20261103')]:[bar('20261030')],Date.parse('2026-11-03T10:00:00Z'));
+  assert.equal(r.account.lastDate,'20261103');assert.equal(r.account.positions[0].haltDays,2);
+});
