@@ -1,15 +1,14 @@
 {
-  "checkedAt": "2026-12-23T07:46:19.704949+00:00",
+  "checkedAt": "2026-12-23T08:12:20.984181+00:00",
   "accounts": [
     {
       "label": "국내 모의계좌",
-      "status": "delayed",
+      "status": "current",
       "sourceDate": "20261223",
-      "valuationDate": "20261222",
+      "valuationDate": "20261223",
       "signalDate": "20261223",
-      "updatedAt": "2026-12-23T07:45:51.093Z",
-      "accountStatus": "feed_stale",
-      "recovery": "실행 중이거나 대기 중"
+      "updatedAt": "2026-12-23T08:11:49.400Z",
+      "accountStatus": "api_error"
     },
     {
       "label": "미국 모의계좌",
@@ -17,7 +16,7 @@
       "sourceDate": "20261222",
       "valuationDate": "20261222",
       "signalDate": "20261222",
-      "updatedAt": "2026-12-23T07:46:03.627Z",
+      "updatedAt": "2026-12-23T08:12:02.450Z",
       "accountStatus": "waiting_evidence"
     },
     {
@@ -36,8 +35,8 @@
       "id": "news",
       "label": "뉴스",
       "status": "current",
-      "updatedAt": "2026-12-23T16:41:00+09:00",
-      "validUntil": "2026-12-23T18:11:00+09:00",
+      "updatedAt": "2026-12-23T17:11:00+09:00",
+      "validUntil": "2026-12-23T18:41:00+09:00",
       "reason": "30분 수집 주기 · 마지막 수집 후 90분 초과 시 재요청"
     },
     {
