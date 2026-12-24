@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-24T23:12:30.530951+00:00",
+  "checkedAt": "2026-12-24T23:31:44.418284+00:00",
   "accounts": [
     {
       "label": "국내 모의계좌",
@@ -22,12 +22,13 @@
     },
     {
       "label": "미국 공식 비교",
-      "status": "current",
+      "status": "delayed",
       "sourceDate": "20261223",
-      "valuationDate": "20261223",
+      "valuationDate": "20261224",
       "signalDate": "20261223",
-      "updatedAt": "2026-12-24T22:46:27.483Z",
-      "accountStatus": "ready"
+      "updatedAt": "2026-12-24T23:31:24.663Z",
+      "accountStatus": "formula_feed_stale",
+      "recovery": "실행 중이거나 대기 중"
     }
   ],
   "sources": [
