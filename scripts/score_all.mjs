@@ -7,7 +7,7 @@
    MKT=US → 미장(나스닥·NYSE·AMEX, 공식은 score-core.js 미장용): feeds/stock-scores-us.json · stock-picks-us.json · stock-detail-us.json · stock-news-us.json
             종목 키 = 티커(AAPL). 거래대금 단위는 억달러(0.1 = 1천만 달러).
    사용: node scripts/score_all.mjs [최대종목수]   (시험할 땐 숫자를 줘서 일부만) */
-import { scrRow, scrFeatures, btSamples } from './scr_features.mjs';
+import { scrRow, scrFeatures, btSamples, consCols } from './scr_features.mjs';
 import { rsRaw, rankPct, breadth, rotation, highsLows } from './market_breadth.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -289,6 +289,7 @@ try {
         const ti = (arr) => { const i = arr.findIndex((q) => ref.includes(q)); return i < 0 ? null : i; };
         if (t) prevItems[x.c] = [ps[0], ps[1], ps[6] == null ? null : +(US ? ps[6] * 100 : ps[6]).toFixed(1), ps[7], ti(['상승 추세', '횡보', '하락 추세']), ti(['외국인·기관 동반 순매수', '외국인·기관 엇갈림', '외국인·기관 동반 순매도']),
           ps[9], ps[10], ps[11], t.r5, t.r20, t.r60, t.vr, t.d20, t.d60, t.d120, t.al, t.cx, t.rsi, t.mc, t.fr, '', t.pt];
+        if (prevItems[x.c]) { try { const cc = consCols(US ? (detail[x.c] && detail[x.c].cons) : x.f._cons, +cs[cs.length - 2][4]); if (cc) prevItems[x.c].push(...cc); } catch { /* 목표주가 없음 */ } } // 목표주가는 하루 사이 거의 안 바뀜 → 오늘 값을 전 거래일 종가로 다시 계산
       }
     } catch { /* 한 종목 실패는 건너뜀 */ }
   }

@@ -254,8 +254,10 @@ function render(){
 function filtered(){ var D=S.data[S.mkt], f=cfg(), big=bigOnly(f);
   var out=D.rows.filter(function(r){ return (!big||r.big)&&pass(r,f); }), k=S.sort, d=S.dir;
   S.newSet=null;
-  if(D.prev){ S.newSet={}; var P=D.prev.rows;
-    out.forEach(function(r){ var p=P[r.c]; if(p&&!((!big||p.big)&&pass(p,f)))S.newSet[r.c]=1; }); }
+  if(D.prev){ S.newSet={}; var P=D.prev.rows, fp=f;
+    if(D.prevNoCons==null){ D.prevNoCons=!Object.keys(P).some(function(c){ return P[c]&&(P[c].up!=null||P[c].rc!=null); }); }
+    if(D.prevNoCons)fp=Object.assign({},f,{upmin:'',rcmin:''}); // 전 거래일 자료에 목표주가가 없으면 그 조건은 빼고 비교 (안 그러면 전부 NEW)
+    out.forEach(function(r){ var p=P[r.c]; if(p&&!((!big||p.big)&&pass(p,fp)))S.newSet[r.c]=1; }); }
   if(f.onlyNew)out=out.filter(function(r){ return S.newSet&&S.newSet[r.c]; });
   out.sort(function(a,b){ var x=sortVal(a,k), y=sortVal(b,k); if(x==null&&y==null)return 0; if(x==null)return 1; if(y==null)return -1; return (typeof x==='string'?x.localeCompare(y):x-y)*d; });
   return out; }
