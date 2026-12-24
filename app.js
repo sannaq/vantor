@@ -1307,7 +1307,7 @@ window._selftest=function(){ var out=[],ok=0,fail=0; function A(name,cond){ out.
   return {ok:ok,fail:fail,details:out}; };
 /* ── ☁️ 간단 동기화 (동기화 코드 · 계정/비번 없음) ── */
 var _SYNC_URL=(typeof PROXY!=='undefined'&&PROXY?PROXY:'')+'/sync';
-var _SYNC_KEYS=['aurWatch','aurScr','coinFav','coinAlerts','coinTrades','aurCards','aurtune','aurFont','aurFib','aurBrief','aurHideETF','aurtheme','coinLines','oxbal','oxlev','oxrisk','aurHoldings','aurDraw','coinChartType','coinChartLog','aurBriefBoard','huntTpSl','huntLog','huntHook','huntResetAt','huntLev','huntW','wcPaste'];
+var _SYNC_KEYS=['aurWatch','aurScr','aurCmp','aurJournal','coinFav','coinAlerts','coinTrades','aurCards','aurtune','aurFont','aurFib','aurBrief','aurHideETF','aurtheme','coinLines','oxbal','oxlev','oxrisk','aurHoldings','aurDraw','coinChartType','coinChartLog','aurBriefBoard','huntTpSl','huntLog','huntHook','huntResetAt','huntLev','huntW','wcPaste'];
 /* 내 보유(평단) 저장 — 종목별 평단, 동기화됨 */
 function _holdings(){ try{return JSON.parse(localStorage.getItem('aurHoldings')||'{}')||{};}catch(e){return {};} }
 function _getHolding(key){ if(!key)return null; var h=_holdings()[String(key).toUpperCase()]; return (h&&h.avg>0)?h:null; }
@@ -2339,6 +2339,8 @@ function openStock(code,opt){
     '<button class="more" onclick="backToBrowse()" style="background:none;border:none;font-family:inherit;margin-bottom:10px;padding:0;cursor:pointer">◀ 종목 목록</button>'
     +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:24px;font-weight:800">'+r.n+'</span>'
       +'<span class="starbtn'+(watchHas(r.c)?' on':'')+'" data-c="'+r.c+'" title="관심종목" style="font-size:22px" onclick="watchToggle(\''+r.c+'\')">'+(watchHas(r.c)?'★':'☆')+'</span>'
+      +'<button class="scfil" title="종목 비교에 담기" style="padding:3px 10px;font-size:11.5px" onclick="cmpAdd({c:\''+r.c+'\',n:\''+String(r.n).replace(/'/g,'')+'\',mk:\''+(r.mk||'')+'\',us:'+(isUS?'true':'false')+'})">⚖️ 비교</button>'
+      +'<button class="scfil" title="매매일지 쓰기" style="padding:3px 10px;font-size:11.5px" onclick="journalNew({c:\''+r.c+'\',n:\''+String(r.n).replace(/'/g,'')+'\',mk:\''+(r.mk||'')+'\',us:'+(isUS?'true':'false')+'})">📝 일지</button>'
       +'<span style="color:var(--faint);font-size:13px">'+r.c+' · '+r.mk+'</span>'
       +'<span style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint);font-weight:700">RADAR SCORE <span class="scorepill">'+r.score+'</span></span></div>'
     +'<div id="stkPx" style="font-size:30px;font-weight:800;margin-top:4px" class="'+(r.px>0?cls(r.ch):'')+'">'+(r.px>0?(priceFmt(r,r.px)+' <span style="font-size:16px">'+arw(r.ch)+' '+pctTxt(r.ch)+'</span>'):(r.ccy!=='USD'&&/ETN/.test(r.n||'')?'<span style="font-size:14px;color:var(--faint);font-weight:700">ETN 은 실시간 시세를 받지 못해요 · <a href="https://m.stock.naver.com/domestic/stock/'+r.c+'/total" target="_blank" rel="noopener" style="color:#4a9eff">네이버 증권에서 보기 →</a></span>':'<span style="font-size:15px;color:var(--faint);font-weight:700">⏳ 시세 불러오는 중…</span>'))+'</div>'
@@ -2527,7 +2529,7 @@ setInterval(function(){ var g=$('#glance'); if(g&&g.style.display!=='none'&&$('#
 /* ═══ 메뉴 9개 개편 (2026-10-19 사용자 결정: B 정리형 + 폰 하단 탭바) ═══
    메뉴 하나에 화면 여러 개를 묶고, 묶음 안에서는 #subtabs 로 오간다. 옛 화면 id(radar·recohist·ai·news)는 그대로라 기존 링크·#주소도 그대로 된다. */
 var NAV_GROUPS={ market:[['market','📊 히트맵·업종'],['rank','🏆 순위'],['radar','🎯 레이더'],['pension','🏦 연기금'],['short','📉 공매도'],['heat','🌡️ 과열 지표']], reco:[['reco','🧭 오늘 추천'],['recohist','📈 추천 변동'],['recoval','🧪 검증·성과']],
-  stock:[['stock','🔎 종목'],['scr','🧮 조건 검색'],['ai','🤖 AI 차트 분석']], brief:[['brief','📋 브리핑'],['news','📰 뉴스']], events:[['events','📅 이벤트'],['ipo','🆕 공모주'],['div','💸 배당']] };
+  stock:[['stock','🔎 종목'],['scr','🧮 조건 검색'],['cmp','⚖️ 종목 비교'],['jrnl','📝 매매일지'],['ai','🤖 AI 차트 분석']], brief:[['brief','📋 브리핑'],['news','📰 뉴스']], events:[['events','📅 이벤트'],['ipo','🆕 공모주'],['div','💸 배당']] };
 var NAV_OF={}; Object.keys(NAV_GROUPS).forEach(function(g){ NAV_GROUPS[g].forEach(function(x){ NAV_OF[x[0]]=g; }); });
 function _renderSubtabs(v){ var el=$('#subtabs'); if(!el)return; var g=NAV_GROUPS[NAV_OF[v]];
   if(!g||coinMode){ el.classList.remove('on'); el.innerHTML=''; return; }
@@ -2628,6 +2630,8 @@ function showView(v,noScroll){
   if(v==='stock'&&!noScroll)renderStockBrowse();
   if(v==='watch')renderWatch();
   if(v==='scr'&&typeof renderScreener==='function')renderScreener();
+  if(v==='cmp'&&typeof renderCmp==='function')renderCmp();
+  if(v==='jrnl'&&typeof renderJournal==='function')renderJournal();
   if(v==='learn')renderLearn();
   if(v==='reco')renderReco();
   if(v==='recohist')renderRecoHist();

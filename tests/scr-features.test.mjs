@@ -38,3 +38,28 @@ test('scrFeatures: 거래 없는 날 제외, 20일 미만이면 null', () => {
   assert.equal(f.vr, 3); assert.equal(f.al, 1); assert.ok(f.d20 > 0); assert.equal(f.mc, 1000); assert.equal(f.fr, 12.5);
   assert.equal(scrFeatures(cs.slice(0, 15)), null);
 });
+
+import { patterns } from '../scripts/scr_features.mjs';
+const mk = (closes, last = {}) => closes.map((c, i) => [String(i), c, c * 1.005, c * 0.995, c, 1000]).map((r, i, a) => (i === a.length - 1 ? Object.assign([...r], last) : r));
+
+test('patterns: 박스권 돌파 = 좁게 횡보하다 거래량 실려 위로', () => {
+  const base = Array.from({ length: 80 }, (_, i) => 100 + (i % 4)); // 100~103 반복
+  const rows = mk([...base, 110], { 1: 104, 2: 111, 4: 110, 5: 2500 });
+  assert.ok(patterns(rows, -0.2) & 1);
+  const quiet = mk([...base, 110], { 1: 104, 2: 111, 4: 110, 5: 1000 }); // 거래량 없으면 아님
+  assert.equal(patterns(quiet, -0.2) & 1, 0);
+});
+
+test('patterns: 갭 상승 유지·장대 양봉', () => {
+  const base = Array.from({ length: 80 }, () => 100);
+  const gap = mk([...base, 108], { 1: 102.6, 2: 109, 4: 108, 5: 2500 });
+  const p = patterns(gap, -0.3);
+  assert.ok(p & 8); assert.ok(p & 16);
+});
+
+test('patterns: 신고가 첫 진입은 직전 20일이 고점에서 떨어져 있어야', () => {
+  const base = Array.from({ length: 80 }, () => 90);
+  assert.ok(patterns(mk([...base, 100]), 0) & 4);
+  const already = Array.from({ length: 81 }, () => 100);
+  assert.equal(patterns(mk(already), 0) & 4, 0);
+});

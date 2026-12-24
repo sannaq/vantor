@@ -282,10 +282,10 @@ try {
       const ps = prevScores && prevScores.date !== date && prevScores.items && prevScores.items[x.c];
       const cs = x.f._cs || [];
       if (ps && cs.length > 22 && cs[cs.length - 2][0] === prevScores.date) {
-        const t = scrFeatures(cs.slice(0, -1), x.f._ti, US); const ref = ps[8] || [];
+        const t = scrFeatures(cs.slice(0, -1), x.f._ti, US, ps[10] == null ? null : ps[10] / 100); const ref = ps[8] || [];
         const ti = (arr) => { const i = arr.findIndex((q) => ref.includes(q)); return i < 0 ? null : i; };
         if (t) prevItems[x.c] = [ps[0], ps[1], ps[6] == null ? null : +(US ? ps[6] * 100 : ps[6]).toFixed(1), ps[7], ti(['상승 추세', '횡보', '하락 추세']), ti(['외국인·기관 동반 순매수', '외국인·기관 엇갈림', '외국인·기관 동반 순매도']),
-          ps[9], ps[10], ps[11], t.r5, t.r20, t.r60, t.vr, t.d20, t.d60, t.d120, t.al, t.cx, t.rsi, t.mc, t.fr];
+          ps[9], ps[10], ps[11], t.r5, t.r20, t.r60, t.vr, t.d20, t.d60, t.d120, t.al, t.cx, t.rsi, t.mc, t.fr, '', t.pt];
       }
     } catch { /* 한 종목 실패는 건너뜀 */ }
   }

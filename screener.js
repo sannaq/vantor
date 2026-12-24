@@ -9,7 +9,8 @@ var S={mkt:'KR',sort:'total',dir:-1,limit:100,f:null,data:{KR:null,US:null},busy
 var DEF={KR:{q:'',mk:'',views:['추천','중립'],score:'',tv:30,dmin:'',dmax:'',vol:'',hi:'',pmin:'',pmax:'',prof:false,trend:'',flow:'',
              fb:false,ib:false,pb:false,smax:'',ssurge:false,div:'',frmin:''},
          US:{q:'',mk:'',views:['추천','중립'],score:'',tv:10,dmin:'',dmax:'',vol:'',hi:'',pmin:'',pmax:'',prof:false,trend:'',mom:'',ind:''}};
-var TECH={r5min:'',r5max:'',r20min:'',r20max:'',r60min:'',r60max:'',vrmin:'',ma20:'',ma60:'',ma120:'',al:false,cx:'',rsimin:'',rsimax:'',mcmin:'',onlyNew:false};
+var TECH={r5min:'',r5max:'',r20min:'',r20max:'',r60min:'',r60max:'',vrmin:'',ma20:'',ma60:'',ma120:'',al:false,cx:'',rsimin:'',rsimax:'',mcmin:'',onlyNew:false,pt:''};
+var PT=[[1,'박스권 돌파','📦'],[2,'눌림목','🪜'],[4,'신고가 첫 진입','🏔️'],[8,'갭 상승 유지','⤴️'],[16,'장대 양봉','🕯️']];
 Object.keys(TECH).forEach(function(k){ DEF.KR[k]=TECH[k]; DEF.US[k]=TECH[k]; });
 var PRESETS={
  KR:[['🔥 거래 활발한 추천주',{views:['추천'],tv:100,trend:'상승 추세'}],
@@ -22,7 +23,9 @@ var PRESETS={
      ['💥 거래량 터진 종목',{vrmin:3,tv:30,views:['추천','중립','매수 금지']}],
      ['✨ 골든크로스 초입',{cx:'g',ma60:'up',tv:30}],
      ['🩹 RSI 과매도 반등',{rsimax:35,dmin:0.5,tv:30,views:['추천','중립','매수 금지']}],
-     ['📈 정배열 + 60일선 위',{al:true,ma60:'up',tv:30}]],
+     ['📈 정배열 + 60일선 위',{al:true,ma60:'up',tv:30}],
+     ['📦 박스권 돌파',{pt:'1',tv:30,views:['추천','중립','매수 금지']}],
+     ['🪜 상승 중 눌림목',{pt:'2',tv:30}]],
  US:[['🔥 거래 활발한 추천주',{views:['추천'],tv:50}],
      ['🚀 1년 강세 + 고점 근처',{mom:50,hi:-5,tv:20}],
      ['💎 싸고 흑자인 종목',{pmin:0.1,pmax:15,prof:true,tv:20}],
@@ -30,10 +33,12 @@ var PRESETS={
      ['💥 거래량 터진 종목',{vrmin:3,tv:20,views:['추천','중립','매수 금지']}],
      ['✨ 골든크로스 초입',{cx:'g',ma60:'up',tv:20}],
      ['🩹 RSI 과매도 반등',{rsimax:35,dmin:0.5,tv:20,views:['추천','중립','매수 금지']}],
-     ['📈 정배열 + 60일선 위',{al:true,ma60:'up',tv:20}]]};
+     ['📈 정배열 + 60일선 위',{al:true,ma60:'up',tv:20}],
+     ['📦 박스권 돌파',{pt:'1',tv:20,views:['추천','중립','매수 금지']}],
+     ['🪜 상승 중 눌림목',{pt:'2',tv:20}]]};
 var TR=['상승 추세','횡보','하락 추세'], FL=['외국인·기관 동반 순매수','외국인·기관 엇갈림','외국인·기관 동반 순매도'];
 // feeds/scr*.json 행: [점수,의견,거래대금,등락,추세번호,수급번호,변동성,고점대비,PER,5일,20일,60일,거래량배수,20일선%,60일선%,120일선%,정배열,크로스,RSI,시총,외국인지분율,미니차트]
-function techOf(a){ return {r5:a[9],r20:a[10],r60:a[11],vr:a[12],d20:a[13],d60:a[14],d120:a[15],al:a[16],cx:a[17],rsi:a[18],mc:a[19],fr:a[20],sp:a[21]||''}; }
+function techOf(a){ return {r5:a[9],r20:a[10],r60:a[11],vr:a[12],d20:a[13],d60:a[14],d120:a[15],al:a[16],cx:a[17],rsi:a[18],mc:a[19],fr:a[20],sp:a[21]||'',pt:a[22]==null?null:a[22]}; }
 function joinTech(D,scr,prev){
   var it=(scr&&scr.items)||{}; D.tech=Object.keys(it).length>0; D.techDate=scr&&scr.date;
   D.rows.forEach(function(r){ var a=it[r.c]; if(a)Object.assign(r,techOf(a)); });
@@ -111,11 +116,12 @@ function techPass(r,f){ var v;
   if(!rng(r.rsi,f.rsimin,f.rsimax))return false;
   if((v=num(f.mcmin))!=null&&!(r.mc!=null&&r.mc>=v))return false;
   if((v=num(f.frmin))!=null&&!(r.fr!=null&&r.fr>=v))return false;
+  if((v=num(f.pt))!=null&&!(r.pt!=null&&(r.pt&v)))return false;
   return true; }
 function bigOnly(f){ return S.mkt==='KR'&&(f.fb||f.ib||f.pb||num(f.smax)!=null||f.ssurge||num(f.div)!=null); }
 var COLS={
- KR:[['n','종목','l'],['sp','60일 차트'],['total','점수'],['day','등락'],['r5','5일'],['r20','20일'],['r60','60일'],['tv','거래대금'],['vr','거래량'],['rsi','RSI'],['mc','시총'],['vol','변동성'],['hi','고점 대비'],['per','PER'],['trend','추세','l'],['fn','외국인'],['in_','기관'],['pn','연기금'],['sr','공매도'],['dy','배당']],
- US:[['n','종목','l'],['sp','60일 차트'],['total','점수'],['day','등락'],['px','현재가'],['r5','5일'],['r20','20일'],['r60','60일'],['tv','거래대금'],['vr','거래량'],['rsi','RSI'],['mc','시총'],['vol','변동성'],['hi','고점 대비'],['per','PER'],['mom','1년'],['trend','추세','l'],['ind','업종','l']]};
+ KR:[['n','종목','l'],['sp','60일 차트'],['total','점수'],['day','등락'],['r5','5일'],['r20','20일'],['r60','60일'],['tv','거래대금'],['vr','거래량'],['rsi','RSI'],['mc','시총'],['pt','차트 모양','l'],['vol','변동성'],['hi','고점 대비'],['per','PER'],['trend','추세','l'],['fn','외국인'],['in_','기관'],['pn','연기금'],['sr','공매도'],['dy','배당']],
+ US:[['n','종목','l'],['sp','60일 차트'],['total','점수'],['day','등락'],['px','현재가'],['r5','5일'],['r20','20일'],['r60','60일'],['tv','거래대금'],['vr','거래량'],['rsi','RSI'],['mc','시총'],['pt','차트 모양','l'],['vol','변동성'],['hi','고점 대비'],['per','PER'],['mom','1년'],['trend','추세','l'],['ind','업종','l']]};
 var SPA='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function sparkSvg(s){ if(!s||s.length<2)return '<span style="color:var(--faint)">—</span>';
   var W=72,H=20,n=s.length, pts=[];
@@ -123,7 +129,7 @@ function sparkSvg(s){ if(!s||s.length<2)return '<span style="color:var(--faint)"
   var up=SPA.indexOf(s[n-1])>=SPA.indexOf(s[0]), c=up?'#e5384d':'#3b82f6';
   return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="vertical-align:middle;display:block"><polyline fill="none" stroke="'+c+'" stroke-width="1.3" stroke-linejoin="round" points="'+pts.join(' ')+'"/></svg>'; }
 function mcTxt(v){ if(v==null)return '—'; if(S.mkt==='US')return v>=1000000?'$'+(v/1000000).toFixed(2)+'T':v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+Math.round(v)+'M'; return v>=10000?(v/10000).toFixed(1)+'조':Math.round(v).toLocaleString()+'억'; }
-function sortVal(r,k){ if(k==='trend')return trendOf(r); if(k==='sp')return r.r60; if(k==='n')return r.n; return r[k]; }
+function sortVal(r,k){ if(k==='trend')return trendOf(r); if(k==='sp')return r.r60; if(k==='pt')return r.pt||null; if(k==='n')return r.n; return r[k]; }
 function pct(v,d){ return v==null||!isFinite(v)?'—':'<span class="'+(v>0?'up':v<0?'down':'')+'">'+(v>0?'+':'')+(+v).toFixed(d==null?2:d)+'%</span>'; }
 function eok(v){ return v==null?'—':'<span class="'+(v>0?'up':v<0?'down':'')+'">'+(v>0?'+':'')+(Math.abs(v)>=10?Math.round(v):(+v).toFixed(1)).toLocaleString()+'</span>'; }
 function tvTxt(v){ if(v==null)return '—'; if(S.mkt==='US')return v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+Math.round(v)+'M'; return v>=10000?(v/10000).toFixed(1)+'조':Math.round(v).toLocaleString()+'억'; }
@@ -131,12 +137,13 @@ function viewBadge(v){ var c=v==='추천'?'#2ebd85':v==='매수 금지'?'#e5384d
 function cell(r,k){
   switch(k){
    case 'n': var on=typeof watchHas==='function'&&watchHas(r.c);
-     return '<button class="scrw" data-c="'+esc(r.c)+'" data-n="'+esc(r.n)+'" title="관심종목" style="background:none;border:0;cursor:pointer;color:'+(on?'var(--gold)':'var(--faint)')+';font-size:14px;padding:0 4px 0 0">'+(on?'★':'☆')+'</button>'+esc(r.n)+(S.newSet&&S.newSet[r.c]?' <span title="전 거래일엔 이 조건에 없던 종목" style="font-size:10px;font-weight:800;color:#fff;background:#e5384d;border-radius:4px;padding:0 4px">NEW</span>':'')+' <small style="color:var(--faint)">'+esc(S.mkt==='US'?r.c:String(r.mk).replace('KOSPI','코스피').replace('KOSDAQ','코스닥'))+'</small>';
+     return '<button class="scrw" data-c="'+esc(r.c)+'" data-n="'+esc(r.n)+'" title="관심종목" style="background:none;border:0;cursor:pointer;color:'+(on?'var(--gold)':'var(--faint)')+';font-size:14px;padding:0 4px 0 0">'+(on?'★':'☆')+'</button><button class="scrcmp" data-c="'+esc(r.c)+'" title="종목 비교에 담기" style="background:none;border:0;cursor:pointer;color:var(--faint);font-size:12px;padding:0 4px 0 0">⚖</button>'+esc(r.n)+(S.newSet&&S.newSet[r.c]?' <span title="전 거래일엔 이 조건에 없던 종목" style="font-size:10px;font-weight:800;color:#fff;background:#e5384d;border-radius:4px;padding:0 4px">NEW</span>':'')+' <small style="color:var(--faint)">'+esc(S.mkt==='US'?r.c:String(r.mk).replace('KOSPI','코스피').replace('KOSDAQ','코스닥'))+'</small>';
    case 'sp': return sparkSvg(r.sp);
    case 'r5': case 'r20': case 'r60': return pct(r[k],1);
    case 'vr': return r.vr==null?'—':(r.vr>=3?'<b style="color:#e5384d">'+r.vr.toFixed(1)+'배</b>':r.vr.toFixed(1)+'배');
    case 'rsi': return r.rsi==null?'—':'<span style="'+(r.rsi>=70?'color:#e5384d;font-weight:700':r.rsi<=30?'color:#3b82f6;font-weight:700':'')+'">'+Math.round(r.rsi)+'</span>';
    case 'mc': return mcTxt(r.mc);
+   case 'pt': return r.pt?PT.filter(function(p){return r.pt&p[0];}).map(function(p){ return '<span title="'+p[1]+'" style="font-size:11px;margin-right:4px">'+p[2]+' '+p[1]+'</span>'; }).join(''):'<span style="color:var(--faint)">—</span>';
    case 'total': return '<b>'+(r.total==null?'—':r.total)+'</b> '+viewBadge(r.view);
    case 'day': return pct(r.day);
    case 'tv': return tvTxt(r.tv);
@@ -178,6 +185,13 @@ function formHTML(D){
     +row('이동평균선',sel('ma20',[['','20일선 무관'],['up','20일선 위'],['dn','20일선 아래']])+' '+sel('ma60',[['','60일선 무관'],['up','60일선 위'],['dn','60일선 아래']])+' '+sel('ma120',[['','120일선 무관'],['up','120일선 위'],['dn','120일선 아래']])+'<br>'+chk('al','정배열만 (주가 > 20 > 60 > 120일선)'))
     +row('골든·데드크로스',sel('cx',[['','무관'],['g','골든크로스 (5일 안)'],['d','데드크로스 (5일 안)']]),'20일선이 60일선을 뚫은 날')
     +row('RSI',inp('rsimin','최소')+' ~ '+inp('rsimax','최대'),'30 이하 과매도 · 70 이상 과열')
+    +row('차트 모양',sel('pt',[['','무관']].concat(PT.map(function(p){ return [String(p[0]),p[2]+' '+p[1]]; }))),'<a href="#" class="scrpthelp" style="color:var(--gold)">모양 설명</a>')
+    +'<div class="scrpth" style="display:none;font-size:11.5px;color:var(--sub);line-height:1.7;margin:0 0 8px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px">'
+      +'📦 <b>박스권 돌파</b>: 20일 동안 12% 안에서 오르내리다 오늘 그 위로 마감 + 거래량 1.5배 이상<br>'
+      +'🪜 <b>눌림목</b>: 20일선이 오르는 60일선 위에 있고, 5일 전보다 내려 20일선 −3%~+2% 근처<br>'
+      +'🏔️ <b>신고가 첫 진입</b>: 52주 고점의 1% 안으로 들어옴, 직전 20일은 고점에서 3% 넘게 떨어져 있었음<br>'
+      +'⤴️ <b>갭 상승 유지</b>: 어제 고가보다 2% 이상 높게 시작해, 양봉으로 어제 고가 위에서 마감<br>'
+      +'🕯️ <b>장대 양봉</b>: 시가 대비 +5% 이상 양봉 + 거래량 2배 이상</div>'
     +row('시가총액',inp('mcmin','최소',90)+cur)
     +(US?'':row('외국인 지분율',inp('frmin','최소')+' % 이상'))
     +row('새로 들어온 종목',chk('onlyNew','NEW 만 보기'),D&&D.prev?_d(D.prev.date)+'엔 이 조건에 없던 종목':'전 거래일 자료가 쌓이면 표시')
@@ -229,6 +243,7 @@ function renderRes(){
      :'<div style="color:var(--faint);font-size:12.5px;padding:14px 0">조건에 맞는 종목이 없어요. 조건을 조금 넓혀 보세요.</div>');
   box.querySelectorAll('.scrh').forEach(function(th){ th.onclick=function(){ var k=th.dataset.k; if(S.sort===k)S.dir=-S.dir; else { S.sort=k; S.dir=(k==='n'||k==='trend'||k==='ind'||k==='vol'||k==='per')?1:-1; } renderRes(); }; });
   box.querySelectorAll('.scrw').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); if(typeof watchToggle==='function'){ watchToggle(b.dataset.c,b.dataset.n); renderRes(); } }; });
+  box.querySelectorAll('.scrcmp').forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); var r=S.data[S.mkt].rows.find(function(x){return x.c===b.dataset.c;}); if(r&&typeof cmpAdd==='function')cmpAdd({c:r.c,n:r.n,mk:r.mk,us:S.mkt==='US'}); }; });
   box.querySelectorAll('tr[data-code]').forEach(function(tr){ tr.onclick=function(){ var c=tr.dataset.code;
     if(S.mkt==='US'){ var r=S.data.US.rows.find(function(x){return x.c===c;})||{}; openStock(c,{n:r.n,mk:r.mk}); } else openStock(c); }; });
   var mo=box.querySelector('.scrmore'); if(mo)mo.onclick=function(){ S.limit+=100; renderRes(); };
@@ -241,6 +256,7 @@ function bind(el){
   el.querySelectorAll('.scrs').forEach(function(x){ x.onchange=function(){ f[x.dataset.k]=x.value; later(); }; });
   el.querySelectorAll('.scrc input[data-k]').forEach(function(x){ x.onchange=function(){ f[x.dataset.k]=x.checked; later(); }; });
   el.querySelectorAll('.scrv-c').forEach(function(x){ x.onchange=function(){ f.views=[].slice.call(el.querySelectorAll('.scrv-c')).filter(function(y){return y.checked;}).map(function(y){return y.value;}); later(); }; });
+  var ph=el.querySelector('.scrpthelp'); if(ph)ph.onclick=function(e){ e.preventDefault(); var b=el.querySelector('.scrpth'); b.style.display=b.style.display==='none'?'':'none'; };
   el.querySelectorAll('.scrp').forEach(function(b){ b.onclick=function(){ S.f=Object.assign(JSON.parse(JSON.stringify(DEF[S.mkt])),PRESETS[S.mkt][+b.dataset.i][1]); S.limit=100; render(); }; });
   var sv=saved().filter(function(x){return x.mkt===S.mkt;});
   el.querySelectorAll('.scrsv').forEach(function(a){ a.onclick=function(){ S.f=JSON.parse(JSON.stringify(sv[+a.dataset.i].f)); render(); }; });
@@ -257,4 +273,5 @@ function bind(el){
 }
 window.renderScreener=render;
 window._scrState=S;
+window._scrLoad=load;
 })();
