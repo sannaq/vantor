@@ -8,6 +8,7 @@
             종목 키 = 티커(AAPL). 거래대금 단위는 억달러(0.1 = 1천만 달러).
    사용: node scripts/score_all.mjs [최대종목수]   (시험할 땐 숫자를 줘서 일부만) */
 import { scrRow, scrFeatures, btSamples } from './scr_features.mjs';
+import { rsRaw, rankPct, breadth, rotation } from './market_breadth.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -291,6 +292,14 @@ try {
       }
     } catch { /* 한 종목 실패는 건너뜀 */ }
   }
+  try { // 상대강도 1~99 (③) — 오늘·전 거래일 각각 전 종목 안에서 순위 → 행 끝(인덱스 26)
+    const closes = (x) => (x.f._cs || []).filter((r) => r && r[4] > 0).map((r) => +r[4]);
+    const now = {}, prev = {};
+    for (const x of fresh) { const c = closes(x); if (scrItems[x.c]) now[x.c] = rsRaw(c); if (prevItems[x.c]) prev[x.c] = rsRaw(c, c.length - 1); }
+    const rn = rankPct(now), rp = rankPct(prev);
+    for (const k of Object.keys(scrItems)) { const a = scrItems[k]; while (a.length < 26) a.push(null); a[26] = rn[k] ?? null; }
+    for (const k of Object.keys(prevItems)) { const a = prevItems[k]; while (a.length < 26) a.push(null); a[26] = rp[k] ?? null; }
+  } catch (e) { console.error('상대강도 실패:', e.message); }
   fs.writeFileSync(OUT('scr'), JSON.stringify({ v: 1, date, updated: scores.updated, items: scrItems }));
   if (Object.keys(prevItems).length) fs.writeFileSync(OUT('scr-prev'), JSON.stringify({ v: 1, date: prevScores.date, items: prevItems }));
   console.log('조건 검색 지표', Object.keys(scrItems).length, '종목 · 전 거래일', Object.keys(prevItems).length, '종목');
@@ -298,9 +307,20 @@ try {
     const codes = [], dates = new Set(), bt = [];
     for (const x of fresh) { const sm = btSamples(x.f._cs || [], US); if (!sm.length) continue; const ci = codes.push(x.c) - 1; for (const r of sm) { dates.add(r[0]); bt.push([ci, ...r]); } }
     const dl = [...dates].sort(), di = Object.fromEntries(dl.map((d, i) => [d, i]));
+    const byDate = {}; bt.forEach((r, i) => { (byDate[r[1]] = byDate[r[1]] || {})[i] = r[20]; }); // 상대강도 원점수 → 그날 표본 안 순위
+    for (const m of Object.values(byDate)) { const rk = rankPct(m); for (const i of Object.keys(m)) bt[i][20] = rk[i] ?? null; }
     fs.writeFileSync(OUT('scr-bt'), JSON.stringify({ v: 1, date, codes, dates: dl, rows: bt.map((r) => [r[0], di[r[1]], ...r.slice(2)]) }));
     console.log('백테스트 표본', bt.length, '건 ·', codes.length, '종목 ·', dl[0], '~', dl.at(-1));
   } catch (e) { console.error('백테스트 표본 실패:', e.message); }
+  try { // 시장 폭(④) · 업종 순환(⑤) — 거래대금 하한(국내 10억·미국 500만 달러) 넘은 종목만
+    const minTv = US ? 0.05 : 10; // tv20 단위: 국내 억원, 미국 억달러
+    const liq = fresh.filter((x) => x.f && x.f.tv20 >= minTv && (x.f._cs || []).length > 30);
+    let indName = {}; if (!US) { try { for (const r of JSON.parse(fs.readFileSync('feeds/industries.json', 'utf8')).items || []) indName[r[0]] = r[1]; } catch { /* 이름 없으면 코드 */ } }
+    const br = breadth(liq.map((x) => ({ c: x.c, cs: x.f._cs })));
+    const rot = rotation(liq.map((x) => ({ c: x.c, cs: x.f._cs, tv: x.f.tv20, ind: x.f._ind ? (US ? x.f._ind : (indName[x.f._ind] || null)) : null })));
+    fs.writeFileSync(OUT('breadth'), JSON.stringify({ v: 1, date, updated: scores.updated, n: liq.length, rows: br, rot }));
+    console.log('시장 폭', br.length, '일 · 업종 순환', rot.inds.length, '업종 ·', liq.length, '종목');
+  } catch (e) { console.error('시장 폭 실패:', e.message); }
 } catch (e) { console.error('조건 검색 지표 실패:', e.message); }
 fs.writeFileSync(OUT('stock-scores'), JSON.stringify(scores));
 // 미장 종목 검색 목록 (사이트 검색창 — 한글 이름으로도 찾게, 2026-10-12): [티커, 한글 이름, 거래소] 20일 거래대금 순

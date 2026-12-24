@@ -81,3 +81,18 @@ test('btSamples: 5일 간격 표본과 앞날 수익률', () => {
   assert.ok(r[17] > 0 && r[18] > r[17]); // 계속 오르는 자료라 5일 뒤 < 20일 뒤 수익
   assert.equal(btSamples(cs.map((x) => [...x.slice(0, 5), 1]), false).length, 0); // 거래대금 하한 미달이면 없음
 });
+
+import { rsRaw, rankPct, breadth, rotation } from '../scripts/market_breadth.mjs';
+test('상대강도: 순위 1~99', () => {
+  assert.equal(rsRaw([1, 2, 3]), null);
+  const r = rankPct({ a: -0.2, b: 0, c: 0.5, d: null });
+  assert.equal(r.a, 1); assert.equal(r.c, 99); assert.equal(r.d, undefined);
+});
+test('시장 폭·업종 순환', () => {
+  const mk = (f) => Array.from({ length: 160 }, (_, i) => ['d' + String(i).padStart(3, '0'), 0, 0, 0, f(i), 1]);
+  const st = Array.from({ length: 30 }, (_, k) => ({ c: 'S' + k, cs: mk((i) => 100 + i * (k % 2 ? 1 : -0.2)), ind: k % 2 ? '상승업종' : '하락업종', tv: k }));
+  const b = breadth(st); const last = b.at(-1);
+  assert.equal(last[5], 30); assert.equal(last[1], 50); assert.equal(last[3], 15); assert.equal(last[4], 15);
+  const r = rotation(st); const up = r.inds.find((x) => x.n === '상승업종');
+  assert.ok(up.pts[3][0] > 0 && up.pts[3][1] > 0); assert.equal(up.top.length, 8);
+});

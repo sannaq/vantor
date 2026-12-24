@@ -1006,6 +1006,16 @@ var VT_GATE='9e56862530fc1c1a6411582d0040cee789b230505f6a8bb78b2fe7b7338f8c04'; 
       <div class="pad" style="padding-top:10px" id="heatBox"></div>
     </div>
   </div>
+  <div class="view" id="v-breadth">
+    <div class="sec-title">🫀 시장 폭</div>
+    <p class="sec-sub">지수 하나가 아니라 <b>몇 개 종목이 같이 오르고 있는지</b>로 보는 시장 체력 — 60일선 위 종목 비율, 신고가−신저가, 오른 종목 비율, 동일가중 지수. 지수는 오르는데 오르는 종목이 줄면 ⚠️ <b>속 빈 상승</b>으로 알려요.</p>
+    <div class="card"><div class="pad" id="breadthBox"></div></div>
+  </div>
+  <div class="view" id="v-rot">
+    <div class="sec-title">🔄 업종 순환</div>
+    <p class="sec-sub">업종마다 <b>최근 20일 힘</b>과 <b>60일 흐름</b>을 찍어 주도·약해지는 중·바닥 탈출·소외 네 칸으로 나눠요. 꼬리는 지난 20거래일 동안 지나온 길 — 돈이 어느 업종으로 옮겨 가는지 봅니다.</p>
+    <div class="card"><div class="pad" id="rotBox"></div></div>
+  </div>
   <div class="view" id="v-ipo">
     <div class="sec-title">🆕 공모주 일정</div>
     <p class="sec-sub">지난 1주 ~ 앞으로 45일의 <b>공모주 청약·환불·상장 일정</b>. 공모가가 아직 안 정해진 종목은 '미정'으로 보여요.</p>
@@ -1139,9 +1149,9 @@ var VT_GATE='9e56862530fc1c1a6411582d0040cee789b230505f6a8bb78b2fe7b7338f8c04'; 
 <script src="sync-core.js?v=1"></script>
 <script src="ui-layout.js?v=3"></script>
 <script src="quant.js?v=13"></script>
-<script src="app.js?v=187"></script>
-<script src="screener.js?v=4"></script>
-<script src="tools.js?v=2"></script>
+<script src="app.js?v=188"></script>
+<script src="screener.js?v=5"></script>
+<script src="tools.js?v=3"></script>
 <script>/* 새 버전 자동 반영 (10/12) — 깃허브 Pages 는 화면 파일을 브라우저에 최대 10분 붙잡아 둔다. 휴대폰은 탭을 오래 열어 두니 더 오래 간다.
    열 때·다시 볼 때·5분마다 최신 index.html 을 캐시 없이 받아 app.js 번호가 올라갔으면 한 번 새로고침 */
 (function(){ var sc=document.querySelector('script[src*="app.js?v="]'), cur=sc?+(sc.getAttribute('src').match(/v=(\d+)/)||[0,0])[1]:0, busy=false;

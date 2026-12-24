@@ -87,6 +87,7 @@ export function scrRow(x, us, cons = null) {
     x.f.per == null ? null : r1(x.f.per, 2), s.r5, s.r20, s.r60, s.vr, s.d20, s.d60, s.d120, s.al, s.cx, s.rsi, s.mc, s.fr, s.sp, s.pt, ...consCols(cons, x.f.px)];
 }
 
+function rsRawAt(c, end) { if (end < 64) return null; const r63 = c[end - 1] / c[end - 64] - 1; return end > 126 ? 0.6 * r63 + 0.4 * (c[end - 1] / c[end - 127] - 1) : r63; }
 // 백테스트 표본 (2026-12-24 사용자 결정 ④) — 이미 받은 일봉만으로 과거 시점 차트 지표를 되살리고 5·20거래일 뒤 수익률을 붙인다.
 // 점수·PER·수급·목표주가처럼 일봉 밖 자료는 과거값이 없어서 넣지 않는다(화면에서 '백테스트에서 빠진 조건'으로 안내).
 // 행: [날짜, 거래대금(20일 평균, 국내 억원/미국 백만 달러), 등락, 변동성, 고점대비, 추세번호, 5일, 20일, 60일, 거래량배수, 20일선%, 60일선%, 120일선%, 정배열, 크로스, RSI, 차트모양, 5일뒤%, 20일뒤%]
@@ -104,7 +105,7 @@ export function btSamples(cs, us = false, step = 5, minTv = us ? 5 : 10) {
     const m20 = ma(c, 20, i + 1), m60 = ma(c, 60, i + 1);
     const tr = px > m20 && m20 > m60 ? 0 : px < m20 && m20 < m60 ? 2 : 1;
     out.push([rows[i][0], r1(tv, 1), r1(pct(px, c[i - 1]), 2), r1(vol, 2), r1(hg * 100, 1), tr, f.r5, f.r20, f.r60, f.vr, f.d20, f.d60, f.d120, f.al, f.cx, f.rsi, f.pt,
-      r1(pct(c[i + 5], px), 2), r1(pct(c[i + 20], px), 2)]);
+      r1(pct(c[i + 5], px), 2), r1(pct(c[i + 20], px), 2), rsRawAt(c, i + 1)]); // 끝 = 상대강도 원점수(score_all 이 날짜별 순위로 바꿈)
   }
   return out;
 }
