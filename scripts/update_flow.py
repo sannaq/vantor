@@ -135,7 +135,7 @@ def smart():
             day = max(day or "", t.get("bizdate", ""))
             px = n(t.get("closePrice"))
             rows.append((t.get("bizdate"), s["stockName"],
-                         n(t.get("foreignerPureBuyQuant")) * px / 1e8, n(t.get("organPureBuyQuant")) * px / 1e8))
+                         n(t.get("foreignerPureBuyQuant")) * px / 1e8, n(t.get("organPureBuyQuant")) * px / 1e8, s["itemCode"]))
             time.sleep(0.15)
     rows = [r for r in rows if r[0] == day]
 
@@ -143,7 +143,9 @@ def smart():
         sel = sorted(rows, key=lambda r: r[i], reverse=rev)[:5]
         return [[r[1], int(round(abs(r[i])))] for r in sel if (r[i] > 0) == rev and abs(r[i]) >= 1]
     return {"date": day, "foreign": top(2, True), "inst": top(3, True),
-            "foreignSell": top(2, False), "instSell": top(3, False), "n": len(rows)}
+            "foreignSell": top(2, False), "instSell": top(3, False), "n": len(rows),
+            # 조건 검색기용: 코드 → [외국인, 기관] 순매수(억원)
+            "map": {r[4]: [round(r[2], 1), round(r[3], 1)] for r in rows}}
 
 
 IND = os.path.join(ROOT, "feeds", "industries.json")
@@ -208,7 +210,7 @@ def main():
         print("종목 목록 실패:", e, file=sys.stderr)
     try:
         latest = get("/stock/005930/trend?pageSize=1")[0].get("bizdate")
-        if latest and latest != (old.get("smart") or {}).get("date"):
+        if latest and (latest != (old.get("smart") or {}).get("date") or "map" not in (old.get("smart") or {})):
             sm = smart()
             if sm["n"] >= 50:
                 new["smart"] = sm

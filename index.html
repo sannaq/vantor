@@ -465,6 +465,15 @@
   /* 스크리너 필터 */
   .scfil{border:1px solid var(--line);background:var(--panel2);font-family:inherit;font-size:12.5px;font-weight:700;color:var(--sub);padding:6px 13px;border-radius:20px;cursor:pointer;transition:all .12s}
   .scfil:hover{border-color:var(--gold)}
+  .scrgrid{display:flex;flex-direction:column;gap:2px}
+  .scrrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line2,var(--line));flex-wrap:wrap}
+  .scrl{width:130px;font-size:12.5px;font-weight:700;flex-shrink:0}.scrl small{display:block;font-size:10.5px;color:var(--faint);font-weight:600}
+  .scrv{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+  .scri,.scrt,.scrs{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:12.5px}
+  .scrc{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink);cursor:pointer;margin-right:6px}
+  .scrbig{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--gold) 5%,transparent)}
+  .scrtab td,.scrtab th{padding:7px 8px;font-size:12.5px}
+  @media(max-width:600px){.scrl{width:100%}}
   .scfil.on{background:var(--gold);border-color:var(--gold);color:#3a2c07}
   /* 히트맵 */
   #heatmap .heat{display:flex;flex-wrap:wrap;gap:4px}
@@ -954,6 +963,13 @@ var VT_GATE='9e56862530fc1c1a6411582d0040cee789b230505f6a8bb78b2fe7b7338f8c04'; 
       <div class="pad" style="padding-top:10px" id="rankBox"></div>
     </div>
   </div>
+  <div class="view" id="v-scr">
+    <div class="sec-title">🧮 조건 검색</div>
+    <p class="sec-sub">점수·거래대금·등락·변동성·52주 고점 대비·PER·추세·수급, 시총 상위 종목은 <b>외국인·기관·연기금 순매수·공매도·배당</b>까지 골라 종목을 걸러요. 위 버튼은 자주 쓰는 조합, 내 조건은 💾 저장.</p>
+    <div class="card"><div class="ch"><h2>조건으로 종목 찾기</h2><div class="r"><span id="scrDate" style="font-size:11px;color:var(--faint)"></span></div></div>
+      <div class="pad" style="padding-top:10px" id="scrBox"></div>
+    </div>
+  </div>
   <div class="view" id="v-div">
     <div class="sec-title">💸 배당</div>
     <p class="sec-sub">시가총액 상위 종목의 <b>실제 배당수익률</b>(최근 1년 현금배당 ÷ 현재가)과 <b>다가오는 배당 기준일</b>. 하루 한 번 갱신, 누르면 종목 화면으로.</p>
@@ -1108,7 +1124,8 @@ var VT_GATE='9e56862530fc1c1a6411582d0040cee789b230505f6a8bb78b2fe7b7338f8c04'; 
 <script src="sync-core.js?v=1"></script>
 <script src="ui-layout.js?v=3"></script>
 <script src="quant.js?v=13"></script>
-<script src="app.js?v=184"></script>
+<script src="app.js?v=185"></script>
+<script src="screener.js?v=1"></script>
 <script>/* 새 버전 자동 반영 (10/12) — 깃허브 Pages 는 화면 파일을 브라우저에 최대 10분 붙잡아 둔다. 휴대폰은 탭을 오래 열어 두니 더 오래 간다.
    열 때·다시 볼 때·5분마다 최신 index.html 을 캐시 없이 받아 app.js 번호가 올라갔으면 한 번 새로고침 */
 (function(){ var sc=document.querySelector('script[src*="app.js?v="]'), cur=sc?+(sc.getAttribute('src').match(/v=(\d+)/)||[0,0])[1]:0, busy=false;

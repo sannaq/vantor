@@ -100,7 +100,9 @@ def fetch_short(tok, key, sec, now):
     surge = sorted([x for x in items if x["avg5"] is not None and x["r"] >= 3 and x["r"] >= x["avg5"] * 2],
                    key=lambda x: -(x["r"] - x["avg5"]))[:10]
     avg_all = round(sum(x["r"] for x in items) / len(items), 2)
-    return {"date": base, "n": len(items), "avg": avg_all, "ratio": ratio, "amount": amount, "surge": surge}
+    # 종목별 값(조건 검색기용): 코드 → [공매도 비중%, 직전 5일 평균%]
+    smap = {x["c"]: [x["r"], x["avg5"]] for x in items}
+    return {"date": base, "n": len(items), "avg": avg_all, "ratio": ratio, "amount": amount, "surge": surge, "map": smap}
 
 
 def fetch_ipo(tok, key, sec, now):
@@ -286,7 +288,8 @@ def fetch_div(tok, key, sec, now):
         return None
     top.sort(key=lambda x: -x["y"])
     cal.sort(key=lambda x: (x["d"], -(x["y"] or 0)))
-    return {"date": today, "n": seen, "paid": len(top), "top": top[:30], "cal": cal[:150]}
+    dmap = {x["c"]: x["y"] for x in top}  # 조건 검색기용: 코드 → 배당수익률%
+    return {"date": today, "n": seen, "paid": len(top), "top": top[:30], "cal": cal[:150], "map": dmap}
 
 
 def fetch_credit(tok, key, sec):
@@ -319,13 +322,13 @@ def main():
         flow = {}
     now = datetime.now(KST)
     smart_day = ((flow.get("smart") or {}).get("date") or "").replace("-", "")
-    need_short = bool(smart_day) and (old.get("short") or {}).get("date") != smart_day
+    need_short = bool(smart_day) and ((old.get("short") or {}).get("date") != smart_day or "map" not in (old.get("short") or {}))
     try:
         last = datetime.strptime(old.get("checked", ""), "%Y-%m-%d %H:%M").replace(tzinfo=KST)
     except ValueError:
         last = None
     need_rest = last is None or now - last >= timedelta(hours=3)
-    need_div = (old.get("div") or {}).get("date") != now.strftime("%Y%m%d") and now.strftime("%H%M") >= "0800"
+    need_div = ((old.get("div") or {}).get("date") != now.strftime("%Y%m%d") or "map" not in (old.get("div") or {})) and now.strftime("%H%M") >= "0800"
     # 순위: 평일 09:00~16:00 장중엔 25분마다, 그 밖에는 오늘 것이 없을 때(장 마감 확정본) 한 번
     hm = now.strftime("%H%M")
     try:

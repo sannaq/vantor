@@ -89,7 +89,7 @@ def main():
     if not day:
         print("연기금: 기준 거래일 없음 — 건너뜀")
         return 0
-    if (old.get("pension") or {}).get("date") == day:
+    if (old.get("pension") or {}).get("date") == day and "map" in (old.get("pension") or {}):
         print("연기금: 이미 최신", day)
         return 0
     try:
@@ -97,12 +97,13 @@ def main():
     except Exception as e:  # noqa
         print("연기금: 토큰 발급 실패", type(e).__name__, file=sys.stderr)
         return 0
-    rows, seen = [], 0
+    rows, seen, pmap = [], 0, {}
     for code, name in universe():
         for r in investor_daily(tok, key, sec, code, day):
             if r.get("stck_bsop_date") == day:
                 seen += 1
                 v = uf.n(r.get("fund_ntby_qty")) * uf.n(r.get("stck_clpr")) / 1e8
+                pmap[code] = round(v, 1)  # 조건 검색기용: 코드 → 연기금 순매수(억원)
                 if abs(v) >= 1:
                     rows.append((name, v))
                 break
@@ -114,7 +115,7 @@ def main():
     sell = sorted([r for r in rows if r[1] < 0], key=lambda r: r[1])[:5]
     old["pension"] = {"date": day, "n": seen,
                       "buy": [[n, int(round(v))] for n, v in buy],
-                      "sell": [[n, int(round(-v))] for n, v in sell]}
+                      "sell": [[n, int(round(-v))] for n, v in sell], "map": pmap}
     old["updated"] = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(old, f, ensure_ascii=False, indent=1)
