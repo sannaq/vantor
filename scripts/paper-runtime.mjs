@@ -24,7 +24,8 @@ export async function advancePortfolio(account, market, load, now = Date.now(), 
   const prior = reference.length > 1 ? reference.at(-2)[0] : latestDate;
   const halted = new Set(account.positions.filter(p => {
     const last = (histories.get(p.symbol) || []).filter(validBar).map(r => r[0]).sort().at(-1);
-    return last && last < prior;
+    // Already-halted holdings stay halted even when the source drops the ticker entirely (delisted).
+    return last ? last < prior : (p.haltDays || 0) > 0;
   }).map(p => p.symbol));
   let next = account;
   for (const b of reference.filter(b=>b[0] > (account.lastDate || latestDate))) {

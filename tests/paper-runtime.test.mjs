@@ -64,3 +64,10 @@ test('a holding with no bar for two sessions is treated as halted instead of fre
   const r=await advancePortfolio(a,'KR',async(_m,c)=>c==='005930'?[bar('20261030'),bar('20261102'),bar('20261103')]:[bar('20261030')],Date.parse('2026-11-03T10:00:00Z'));
   assert.equal(r.account.lastDate,'20261103');assert.equal(r.account.positions[0].haltDays,2);
 });
+test('an already-halted holding stays halted when its price history disappears (delisted)',async()=>{
+  const a=newAccount('KR');a.positions=[{...held(),haltDays:2,haltedSince:'20261029'}];a.cash-=1000;a.lastDate='20261030';
+  const r=await advancePortfolio(a,'KR',async(_m,c)=>c==='005930'?[bar('20261030'),bar('20261102')]:[],Date.parse('2026-11-02T10:00:00Z'));
+  assert.equal(r.account.lastDate,'20261102');assert.equal(r.account.positions[0].haltDays,3);
+  const b=newAccount('KR');b.positions=[held()];b.cash-=1000;b.lastDate='20261030';
+  await assert.rejects(advancePortfolio(b,'KR',async(_m,c)=>c==='005930'?[bar('20261030'),bar('20261102')]:[],Date.parse('2026-11-02T10:00:00Z')),/price_data_missing/);
+});
