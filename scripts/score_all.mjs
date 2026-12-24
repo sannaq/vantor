@@ -8,7 +8,7 @@
             종목 키 = 티커(AAPL). 거래대금 단위는 억달러(0.1 = 1천만 달러).
    사용: node scripts/score_all.mjs [최대종목수]   (시험할 땐 숫자를 줘서 일부만) */
 import { scrRow, scrFeatures, btSamples } from './scr_features.mjs';
-import { rsRaw, rankPct, breadth, rotation } from './market_breadth.mjs';
+import { rsRaw, rankPct, breadth, rotation, highsLows } from './market_breadth.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -318,7 +318,7 @@ try {
     let indName = {}; if (!US) { try { for (const r of JSON.parse(fs.readFileSync('feeds/industries.json', 'utf8')).items || []) indName[r[0]] = r[1]; } catch { /* 이름 없으면 코드 */ } }
     const br = breadth(liq.map((x) => ({ c: x.c, cs: x.f._cs })));
     const rot = rotation(liq.map((x) => ({ c: x.c, cs: x.f._cs, tv: x.f.tv20, ind: x.f._ind ? (US ? x.f._ind : (indName[x.f._ind] || null)) : null })));
-    fs.writeFileSync(OUT('breadth'), JSON.stringify({ v: 1, date, updated: scores.updated, n: liq.length, rows: br, rot }));
+    fs.writeFileSync(OUT('breadth'), JSON.stringify({ v: 1, date, updated: scores.updated, n: liq.length, rows: br, rot, hl: highsLows(liq.map((x) => ({ c: x.c, cs: x.f._cs }))) }));
     console.log('시장 폭', br.length, '일 · 업종 순환', rot.inds.length, '업종 ·', liq.length, '종목');
   } catch (e) { console.error('시장 폭 실패:', e.message); }
 } catch (e) { console.error('조건 검색 지표 실패:', e.message); }

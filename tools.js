@@ -162,6 +162,26 @@ function closeHTML(e,q){ var px=q&&q.px||'';
    +fld('exitDate','정리일',today(),'date','',140)+fld('exitPx','정리가',px?(+px):'','number','',110)+'</div>'
    +'<div style="display:flex;margin-top:8px">'+area('exitNote','돌아보기 (한 줄)','','예: 목표가 도달해서 계획대로 / 손절선 깨졌는데 미루다 더 잃음')+'</div>'
    +'<div style="display:flex;gap:6px;margin-top:8px"><button class="scfil jcok" data-id="'+e.id+'" style="border-color:var(--gold);color:var(--gold);font-weight:800">정리 저장</button><button class="scfil jcno">취소</button></div></div>'; }
+/* ── 물타기·불타기 계산 (2026-12-24) — 추가 매수 → 새 평단·본전까지·손절 때 손실 ── */
+function addHTML(e,px){ var h=function(k,l,v,w,t){ return '<label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--sub)">'+l+'<input class="scri jaf" data-k="'+k+'" type="'+(t||'number')+'" step="any" value="'+E(v==null?'':v)+'" style="width:'+w+'px"></label>'; };
+  return '<div class="jaddbox" data-id="'+e.id+'" data-px="'+(px||'')+'" style="margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:10px"><div style="font-weight:800;font-size:12.5px;margin-bottom:6px">➕ 추가 매수 — '+E(e.n)+' <small style="color:var(--faint);font-weight:600">지금 평단 '+money(e.px,e.us)+(e.qty?' × '+e.qty+'주':'')+'</small></div>'
+   +(e.qty?'':'<div style="font-size:11.5px;color:#e5384d;margin-bottom:6px">이 기록엔 수량이 없어서 평단을 계산할 수 없어요. [고치기]로 수량부터 넣어 주세요.</div>')
+   +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'+h('d','매수일',today(),140,'date')+h('ap','추가 매수가',px||'',110)+h('aq','추가 수량','',80)+'</div>'
+   +'<div class="jaout" style="font-size:12.5px;margin-top:8px"></div>'
+   +'<div style="display:flex;gap:6px;margin-top:8px"><button class="scfil jaok" data-id="'+e.id+'" style="border-color:var(--gold);color:var(--gold);font-weight:800">기록하고 평단 바꾸기</button><button class="scfil jano">취소</button></div></div>'; }
+function addCalc(box){ if(!box)return null; var e=jl().find(function(y){return y.id===box.dataset.id;}); if(!e)return null;
+  var v=function(k){ var x=box.querySelector('[data-k="'+k+'"]'); return x&&x.value!==''?+x.value:null; }, ap=v('ap'), aq=v('aq'), out=box.querySelector('.jaout'), now=+box.dataset.px||ap;
+  if(!(e.qty>0)||!(ap>0)||!(aq>0)){ out.innerHTML='<span style="color:var(--faint)">추가 매수가와 수량을 넣으면 새 평단이 나와요.</span>'; return null; }
+  var nq=e.qty+aq, avg=(e.px*e.qty+ap*aq)/nq, kind=ap<e.px?'물타기':'불타기', be=now>0?(avg/now-1)*100:null;
+  var lossOld=e.stop>0?(e.stop-e.px)*e.qty:null, lossNew=e.stop>0?(e.stop-avg)*nq:null;
+  out.innerHTML='<div style="display:flex;gap:16px;flex-wrap:wrap">'
+    +'<div><span style="color:var(--faint);font-size:11.5px">'+kind+' 뒤 평단</span><div style="font-size:16px;font-weight:800">'+money(avg,e.us)+' <small style="font-size:11.5px">('+pc((avg/e.px-1)*100,1)+')</small></div></div>'
+    +'<div><span style="color:var(--faint);font-size:11.5px">수량</span><div style="font-size:14px;font-weight:700">'+e.qty+' → '+nq+'주</div></div>'
+    +'<div><span style="color:var(--faint);font-size:11.5px">본전까지</span><div style="font-size:14px;font-weight:700">'+(be==null?'—':be<=0?'이미 본전 위':pc(be,1)+' 올라야')+'</div></div>'
+    +(lossNew!=null?'<div><span style="color:var(--faint);font-size:11.5px">손절가('+money(e.stop,e.us)+') 때 손익</span><div style="font-size:14px;font-weight:700"><span class="'+(lossOld<0?'down':'up')+'">'+money(lossOld,e.us)+'</span> → <span class="'+(lossNew<0?'down':'up')+'">'+money(lossNew,e.us)+'</span></div></div>':'')+'</div>'
+    +(kind==='물타기'&&lossNew!=null&&lossNew<lossOld*1.5?'<div style="font-size:11px;color:#e5384d;margin-top:4px">⚠️ 손절가에 닿으면 손실이 '+((lossNew/lossOld-1)*100).toFixed(0)+'% 커져요. 물타기 전에 손절가를 지킬 건지 먼저 정하세요.</div>':'')
+    +(kind==='물타기'&&e.stop>0&&ap<=e.stop?'<div style="font-size:11px;color:#e5384d;margin-top:4px">⚠️ 추가 매수가가 이미 손절가 아래예요. 계획대로라면 정리할 자리예요.</div>':'');
+  return {ap:ap,aq:aq,nq:nq,avg:avg}; }
 function ret(e,px){ return e.px>0&&px>0?(px/e.px-1)*100:null; }
 function held(a,b){ return Math.max(0,Math.round((new Date(b||today())-new Date(a))/864e5)); }
 function bar(e,px){ if(!(e.stop>0&&e.target>0&&px>0&&e.target>e.stop))return '';
@@ -255,7 +275,8 @@ function drawOpen(open){
         +bar(e,px)
         +(e.reason?'<div style="font-size:12px;margin-top:6px;white-space:pre-wrap"><span style="color:var(--faint)">산 이유</span> '+E(e.reason)+'</div>':'')
         +(e.memo?'<div style="font-size:12px;margin-top:2px;white-space:pre-wrap"><span style="color:var(--faint)">메모</span> '+E(e.memo)+'</div>':'')
-        +(JR.close===e.id?closeHTML(e,q):'<div style="display:flex;gap:10px;margin-top:6px;font-size:11.5px"><a href="#" class="jclose" data-id="'+e.id+'" style="color:var(--gold);font-weight:800">정리 기록</a><a href="#" class="jedit" data-id="'+e.id+'" style="color:var(--faint)">고치기</a><a href="#" class="jdel" data-id="'+e.id+'" style="color:var(--faint)">지우기</a></div>')+'</div>'; }).join('');
+        +(e.adds&&e.adds.length?'<div style="font-size:11.5px;margin-top:4px;color:var(--sub)"><span style="color:var(--faint)">추가 매수</span> '+e.adds.map(function(a2){ return E(String(a2.date).slice(5))+' '+money(a2.px,e.us)+'×'+a2.qty; }).join(' · ')+' <small style="color:var(--faint)">(처음 '+money(e.px0,e.us)+'×'+(e.qty0||'?')+')</small></div>':'')
+        +(JR.add===e.id?addHTML(e,px):JR.close===e.id?closeHTML(e,q):'<div style="display:flex;gap:10px;margin-top:6px;font-size:11.5px"><a href="#" class="jclose" data-id="'+e.id+'" style="color:var(--gold);font-weight:800">정리 기록</a><a href="#" class="jadd" data-id="'+e.id+'" style="color:var(--gold)">➕ 추가 매수</a><a href="#" class="jedit" data-id="'+e.id+'" style="color:var(--faint)">고치기</a><a href="#" class="jdel" data-id="'+e.id+'" style="color:var(--faint)">지우기</a></div>')+'</div>'; }).join('');
     var oa=document.getElementById('jOpenAvg'); if(oa)oa.innerHTML=rs.length?'평균 '+pc(rs.reduce(function(s,x){return s+x;},0)/rs.length,1):'현재가 없음';
     bindJ(box,jl()); };
   paint(JR.q); quotes(open).then(function(m){ JR.q=m; if(document.getElementById('jOpen'))paint(m); });
@@ -277,6 +298,15 @@ function bindJ(el,L){
   el.querySelectorAll('.jedit').forEach(function(a){ a.onclick=function(e){ e.preventDefault(); JR.form=true; JR.edit=a.dataset.id; JR.pre=null; renderJournal(); window.scrollTo({top:(document.getElementById('jrnlBox').getBoundingClientRect().top+window.scrollY-80),behavior:'smooth'}); }; });
   el.querySelectorAll('.jdel').forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var x=find(a.dataset.id); if(!x||!confirm('"'+x.n+'" '+x.date+' 기록을 지울까요?'))return; jsave(jl().filter(function(y){return y.id!==x.id;})); renderJournal(); }; });
   el.querySelectorAll('.jclose').forEach(function(a){ a.onclick=function(e){ e.preventDefault(); JR.close=a.dataset.id; drawOpen(jl().filter(function(y){return !(y.exitPx>0);})); }; });
+  el.querySelectorAll('.jadd').forEach(function(a){ a.onclick=function(e){ e.preventDefault(); JR.add=a.dataset.id; JR.close=null; drawOpen(jl().filter(function(y){return !(y.exitPx>0);})); }; });
+  el.querySelectorAll('.jano').forEach(function(a){ a.onclick=function(){ JR.add=null; drawOpen(jl().filter(function(y){return !(y.exitPx>0);})); }; });
+  el.querySelectorAll('.jaf').forEach(function(x){ x.oninput=function(){ addCalc(x.closest('.jaddbox')); }; });
+  el.querySelectorAll('.jaddbox').forEach(function(b){ addCalc(b); });
+  el.querySelectorAll('.jaok').forEach(function(a){ a.onclick=function(){ var box=a.closest('.jaddbox'), r=addCalc(box); if(!r){ if(typeof toast==='function')toast('추가 매수가와 수량을 적어 주세요'); return; }
+    jsave(jl().map(function(y){ if(y.id!==a.dataset.id)return y; var z=Object.assign({},y);
+      if(!z.adds){ z.adds=[]; z.px0=z.px; z.qty0=z.qty; }
+      z.adds=z.adds.concat([{date:box.querySelector('[data-k="d"]').value||today(),px:r.ap,qty:r.aq}]); z.px=+r.avg.toFixed(z.us?4:2); z.qty=r.nq; return z; }));
+    JR.add=null; if(typeof toast==='function')toast('추가 매수를 기록하고 평단을 바꿨어요'); renderJournal(); }; });
   el.querySelectorAll('.jcno').forEach(function(a){ a.onclick=function(){ JR.close=null; drawOpen(jl().filter(function(y){return !(y.exitPx>0);})); }; });
   el.querySelectorAll('.jcok').forEach(function(a){ a.onclick=function(){ var wrap=a.parentNode.parentNode, o={}; wrap.querySelectorAll('.jf').forEach(function(x){ o[x.dataset.k]=x.type==='number'?(x.value===''?null:+x.value):x.value; });
     if(!(o.exitPx>0)){ if(typeof toast==='function')toast('정리가를 적어 주세요'); return; }
@@ -382,12 +412,59 @@ function renderPf(){
             +'<td>'+(r.s.total==null?'—':r.s.total)+'</td><td>'+(r.s.rsi==null?'—':Math.round(r.s.rsi))+'</td><td class="l" style="white-space:nowrap;font-size:11.5px">'+E(r.ind)+'</td><td class="l" style="font-size:11px;color:var(--faint);white-space:nowrap">'+E(r.src)+'</td></tr>'; }).join('')
           +'</tbody></table></div>'
         +(P.noQty.length?'<div style="font-size:11.5px;color:var(--faint);margin-top:8px">수량이 빠진 매매일지 진행 중 기록 '+P.noQty.length+'건('+P.noQty.map(function(e){return E(e.n);}).join(', ')+')은 비중 계산에서 뺐어요. 일지에서 [고치기]로 수량을 넣으면 포함돼요.</div>':'')
+        +'<div id="pfReb"></div><div id="pfCorr"></div>'
         +'<div style="font-size:11px;color:var(--faint);margin-top:6px">현재가는 실시간 시세, 목표가·의견·배당률·점수·RSI는 최근 장 마감 기준. 보유 종목은 📝 매매일지(수량 포함)와 AI 차트 분석에 저장한 평단에서 모아요.</div>';
+      pfReb(rows,tot,F); pfCorr(rows,tot);
       el.querySelectorAll('tr[data-c]').forEach(function(tr){ tr.onclick=function(){ var r=rows.find(function(x){return x.c===tr.dataset.c;}); if(r&&typeof openStock==='function')openStock(r.c,r.us?{n:r.n,mk:r.mk}:undefined); }; });
     });
   });
 }
 window.renderPf=renderPf;
+/* ── ② 리밸런싱 계산기 — 목표 비중(aurPfTarget) 대비 사고팔 수량 ── */
+function pfReb(rows,tot,F){ var box=document.getElementById('pfReb'); if(!box)return;
+  var T=ld('aurPfTarget',{}), key=function(r){ return (r.us?'US:':'KR:')+r.c; };
+  var draw=function(){ var sum=0; rows.forEach(function(r){ var t=T[key(r)]; if(t!=null&&t!=='')sum+=+t; });
+    var anyT=rows.some(function(r){ var t=T[key(r)]; return t!=null&&t!==''; });
+    var body=rows.map(function(r){ var cw=r.valK/tot*100, t=T[key(r)], tw=t==null||t===''?null:+t, k=r.us?F.v:1;
+      var diff=tw==null?null:tot*tw/100-r.valK, q=diff==null||!r.px?null:Math.trunc(diff/(r.px*k));
+      return '<tr><td class="l" style="white-space:nowrap"><b>'+E(r.n)+'</b></td><td>'+cw.toFixed(1)+'%</td><td><input class="scri pft" data-k="'+E(key(r))+'" type="number" step="0.1" value="'+(tw==null?'':tw)+'" placeholder="%" style="width:64px"></td>'
+        +'<td>'+(tw==null?'—':pc(tw-cw,1).replace(/%/,'%p'))+'</td><td style="white-space:nowrap">'+(q==null?'—':q===0?'<span style="color:var(--faint)">'+(Math.abs(tw-cw)<0.5?'그대로':'1주 미만 차이')+'</span>':'<b class="'+(q>0?'up':'down')+'">'+(q>0?'매수 ':'매도 ')+Math.abs(q).toLocaleString()+'주</b>')+'</td>'
+        +'<td style="white-space:nowrap">'+(q==null||q===0?'—':(q>0?'+':'−')+Math.round(Math.abs(q*r.px*k)).toLocaleString()+'원')+'</td></tr>'; }).join('');
+    box.innerHTML='<div style="font-weight:800;font-size:13px;margin:18px 0 4px">⚖️ 리밸런싱 계산기</div><div style="font-size:11.5px;color:var(--faint);margin-bottom:6px">종목마다 원하는 비중을 적으면 지금 평가금액('+Math.round(tot).toLocaleString()+'원) 기준으로 몇 주를 사고팔지 계산해요. 목표 합계가 100%보다 작으면 나머지는 현금으로 남기는 것으로 봐요.</div>'
+      +'<div style="display:flex;gap:6px;margin-bottom:6px"><button class="scfil pfteq">똑같이 나누기</button><button class="scfil pftcur">지금 비중으로 채우기</button><button class="scfil pftclr">지우기</button></div>'
+      +'<div style="overflow-x:auto"><table class="scrtab"><thead><tr><th class="l">종목</th><th>지금 비중</th><th>목표 비중</th><th>차이</th><th>할 일</th><th>금액</th></tr></thead><tbody>'+body+'</tbody></table></div>'
+      +(anyT?'<div style="font-size:11.5px;margin-top:4px;'+(sum>100.05?'color:#e5384d':'color:var(--sub)')+'">목표 합계 '+sum.toFixed(1)+'%'+(sum>100.05?' — 100%를 넘어요. 넘는 만큼 현금이 더 필요해요.':sum<99.95?' · 현금 '+(100-sum).toFixed(1)+'% ('+Math.round(tot*(100-sum)/100).toLocaleString()+'원)':'')+' · 수수료·세금 제외, 1주 단위로 내림</div>':'');
+    box.querySelectorAll('.pft').forEach(function(x){ x.onchange=function(){ if(x.value==='')delete T[x.dataset.k]; else T[x.dataset.k]=+x.value; sv('aurPfTarget',T); draw(); }; });
+    box.querySelector('.pfteq').onclick=function(){ var w=+(100/rows.length).toFixed(1); rows.forEach(function(r){ T[key(r)]=w; }); sv('aurPfTarget',T); draw(); };
+    box.querySelector('.pftcur').onclick=function(){ rows.forEach(function(r){ T[key(r)]=+(r.valK/tot*100).toFixed(1); }); sv('aurPfTarget',T); draw(); };
+    box.querySelector('.pftclr').onclick=function(){ rows.forEach(function(r){ delete T[key(r)]; }); sv('aurPfTarget',T); draw(); }; };
+  draw(); }
+/* ── ① 분산 점검 — 최근 100거래일 하루 수익률 상관관계 ── */
+function corr(a,b){ var n=a.length; if(n<20)return null; var ma=0,mb=0,i; for(i=0;i<n;i++){ma+=a[i];mb+=b[i];} ma/=n; mb/=n; var sab=0,sa=0,sb=0; for(i=0;i<n;i++){ var x=a[i]-ma,y=b[i]-mb; sab+=x*y; sa+=x*x; sb+=y*y; } return sa&&sb?sab/Math.sqrt(sa*sb):null; }
+function dkey(t){ var d=new Date(+t>1e11?+t:+t*1000); return isNaN(d)?String(t):d.toISOString().slice(0,10); }
+function pfCorr(rows,tot){ var box=document.getElementById('pfCorr'); if(!box)return; var R2=rows.slice(0,10);
+  if(R2.length<2){ box.innerHTML=''; return; }
+  box.innerHTML='<div style="font-weight:800;font-size:13px;margin:18px 0 4px">🔗 분산 점검</div><div style="font-size:12px;color:var(--faint)">일봉 불러오는 중… (5~10초)</div>';
+  Promise.all(R2.map(function(r){ return candles({c:r.c,us:r.us,mk:r.mk}); })).then(function(A){
+    var M=A.map(function(cs){ var m={}; for(var i=1;i<(cs||[]).length;i++)m[dkey(cs[i][0])]=cs[i][4]/cs[i-1][4]-1; return m; });
+    var n=R2.length, C=[], i, j;
+    for(i=0;i<n;i++){ C[i]=[]; for(j=0;j<n;j++){ if(i===j){C[i][j]=1;continue;} if(j<i){C[i][j]=C[j][i];continue;}
+      var ks=Object.keys(M[i]).filter(function(k){return M[j][k]!=null;}); C[i][j]=corr(ks.map(function(k){return M[i][k];}),ks.map(function(k){return M[j][k];})); } }
+    var w=R2.map(function(r){return r.valK;}), ws=w.reduce(function(t,v){return t+v;},0); w=w.map(function(v){return v/ws;});
+    var q=0; for(i=0;i<n;i++)for(j=0;j<n;j++)q+=w[i]*w[j]*(C[i][j]==null?0:C[i][j]); var eff=q>0?1/q:n;
+    var pairs=[]; for(i=0;i<n;i++)for(j=i+1;j<n;j++)if(C[i][j]!=null)pairs.push([i,j,C[i][j]]); pairs.sort(function(a,b){return b[2]-a[2];});
+    var hi=pairs.filter(function(p){return p[2]>=0.7;}), avg=pairs.length?pairs.reduce(function(t,p){return t+p[2];},0)/pairs.length:null;
+    var col=function(v){ if(v==null)return 'transparent'; return v>=0?'rgba(229,56,77,'+(Math.min(1,v)*0.75).toFixed(2)+')':'rgba(59,130,246,'+(Math.min(1,-v)*0.75).toFixed(2)+')'; };
+    var nm=function(r){ return E(r.n.length>7?r.n.slice(0,7)+'…':r.n); };
+    box.innerHTML='<div style="font-weight:800;font-size:13px;margin:18px 0 4px">🔗 분산 점검 <small style="color:var(--faint);font-weight:600">— 최근 100거래일 하루 수익률이 얼마나 같이 움직였나</small></div>'
+      +'<div class="metrics" style="margin:6px 0 10px"><div class="met"><div class="k">사실상 몇 종목?</div><div class="v">'+eff.toFixed(1)+'개</div><div class="s">'+n+'종목을 갖고 있지만 비중·상관을 따지면 이만큼처럼 움직여요</div></div>'
+      +'<div class="met"><div class="k">평균 상관</div><div class="v">'+(avg==null?'—':avg.toFixed(2))+'</div><div class="s">1 = 똑같이 움직임 · 0 = 따로 · −1 = 반대</div></div>'
+      +'<div class="met"><div class="k">같이 움직이는 쌍</div><div class="v">'+hi.length+'</div><div class="s">상관 0.7 이상</div></div></div>'
+      +(hi.length?'<div style="border:1px solid #e5384d55;background:#e5384d0d;border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.7;margin-bottom:10px">⚠️ '+hi.slice(0,5).map(function(p){ return '<b>'+E(R2[p[0]].n)+'</b> ↔ <b>'+E(R2[p[1]].n)+'</b> '+p[2].toFixed(2); }).join('<br>⚠️ ')+'<br><span style="color:var(--sub);font-size:11.5px">이 쌍은 떨어질 때도 같이 떨어지기 쉬워요. 나눠 산 효과가 작아요.</span></div>'
+        :'<div style="font-size:12.5px;color:var(--sub);margin-bottom:10px">✅ 0.7 넘게 같이 움직이는 쌍은 없어요.</div>')
+      +'<div style="overflow-x:auto"><table class="scrtab" style="width:auto"><thead><tr><th></th>'+R2.map(function(r){return '<th style="font-size:11px">'+nm(r)+'</th>';}).join('')+'</tr></thead><tbody>'
+        +R2.map(function(r,i2){ return '<tr><td class="l" style="font-size:11.5px;white-space:nowrap"><b>'+nm(r)+'</b></td>'+R2.map(function(_,j2){ var v=C[i2][j2]; return '<td style="text-align:center;background:'+(i2===j2?'var(--line)':col(v))+';font-size:11.5px;min-width:56px">'+(i2===j2?'':v==null?'—':v.toFixed(2))+'</td>'; }).join('')+'</tr>'; }).join('')+'</tbody></table></div>'
+      +'<div style="font-size:11px;color:var(--faint);margin-top:4px">빨강 = 같이 움직임, 파랑 = 반대로 움직임. 국내·미국은 장 시간이 달라 날짜가 겹치는 날만 비교해요.'+(rows.length>10?' 비중 큰 10종목만 계산했어요.':'')+'</div>'; }); }
 window.renderCmp=renderCmp;
 window.renderJournal=renderJournal;
 
@@ -427,15 +504,32 @@ function renderBreadth(){
       +card('시장 체력','<span style="color:'+tone[1]+'">'+tone[0]+'</span>',tone[2])
       +card('60일선 위 종목',L[1]+'%','20거래일 전보다 '+(dA>=0?'+':'')+dA.toFixed(0)+'%p')
       +card('오른 종목 비율',L[2]+'%','5일 평균 '+(lastUp5==null?'—':lastUp5.toFixed(0)+'%'))
-      +card('신고가 − 신저가',(L[3]-L[4]>0?'+':'')+(L[3]-L[4]),'120일 신고가 '+L[3]+' · 신저가 '+L[4])
+      +'<a href="#mbHL" class="mbhl" style="text-decoration:none;color:inherit">'+card('신고가 − 신저가',(L[3]-L[4]>0?'+':'')+(L[3]-L[4]),'120일 신고가 '+L[3]+' · 신저가 '+L[4]+' <span style="color:var(--gold)">목록 ↓</span>')+'</a>'
       +card('동일가중 지수',pc(dIx,1),'최근 20거래일 · 종목 '+L[5]+'개 평균')+'</div>'
       +(warn?'<div class="scrbig" style="font-size:12.5px;margin-bottom:10px">'+warn+'</div>':'')
       +'<div style="font-weight:800;font-size:12.5px;margin:6px 0 2px">60일선 위에 있는 종목 비율 (%)</div><div style="font-size:11px;color:var(--faint)">60% 넘으면 대부분 종목이 오름세, 30% 밑이면 대부분 내림세. 점선 30·50·70.</div>'+lineSvg(D,[{v:a60,col:'#8b5cf6'}],{lo:0,hi:100,ref:[30,50,70]})
       +'<div style="font-weight:800;font-size:12.5px;margin:12px 0 2px">동일가중 지수 <small style="color:var(--faint);font-weight:600">(모든 종목을 같은 비중으로 평균, 시작 = 100)</small></div>'+lineSvg(D,[{v:ix,col:'#d4a017'}],{ref:[100],dec:1,h:120})
       +'<div style="font-weight:800;font-size:12.5px;margin:12px 0 2px">120일 신고가 수 − 신저가 수</div><div style="font-size:11px;color:var(--faint)">빨강 = 신고가가 더 많은 날, 파랑 = 신저가가 더 많은 날</div>'+lineSvg(D,[],{bars:nhl,ref:[0],h:120})
       +'<div style="font-weight:800;font-size:12.5px;margin:12px 0 2px">그날 오른 종목 비율 (5일 평균, %)</div>'+lineSvg(D,[{v:up5,col:'#0ea5e9'}],{lo:0,hi:100,ref:[50],h:120})
+      +'<div id="mbHL"></div>'
       +'<div style="font-size:11px;color:var(--faint);margin-top:8px">'+_d2(B.date)+' 장 마감 기준 · 거래대금 '+(MB.mkt==='US'?'500만 달러':'10억 원')+' 넘는 종목 '+L[5]+'개로 계산 · 지수(코스피·S&P)와 다르게 작은 종목도 같은 무게예요.</div>';
-    mbBind(el2,renderBreadth); }); }
+    mbBind(el2,renderBreadth);
+    var hl=el2.querySelector('.mbhl'); if(hl)hl.onclick=function(e){ e.preventDefault(); var t=document.getElementById('mbHL'); if(t)t.scrollIntoView({behavior:'smooth'}); };
+    mbHL(B); }); }
+/* ── ⑧ 오늘 신고가·신저가 종목 목록 (업종별) ── */
+function mbHL(B){ var box=document.getElementById('mbHL'), H=B.hl; if(!box||!H)return; var mkt=MB.mkt;
+  (window._scrLoad?window._scrLoad(mkt).catch(function(){return null;}):Promise.resolve(null)).then(function(D){ if(!document.getElementById('mbHL')||MB.mkt!==mkt)return;
+    var nm={}; ((D&&D.rows)||[]).forEach(function(r){ nm[r.c]=r; }); var mem=(B.rot&&B.rot.mem)||{}, inds=(B.rot&&B.rot.inds)||[];
+    var grp=function(codes){ var g={}; codes.forEach(function(c){ var r=nm[c]||{c:c,n:c}, k=mem[c]!=null?inds[mem[c]].n:(r.ind||'기타'); (g[k]=g[k]||[]).push(r); });
+      return Object.keys(g).map(function(k){ return {n:k,L:g[k].sort(function(a,b){return (b.tv||0)-(a.tv||0);})}; }).sort(function(a,b){return b.L.length-a.L.length;}); };
+    var side=function(t,codes,col,emptyTxt){ var G=grp(codes);
+      return '<div style="flex:1 1 320px;min-width:280px"><div style="font-weight:800;font-size:13px;color:'+col+';margin-bottom:6px">'+t+' '+codes.length+'</div>'
+        +(G.length?G.map(function(g){ return '<div style="margin-bottom:8px"><div style="font-size:11.5px;color:var(--sub);font-weight:700">'+E(g.n)+' <small style="color:var(--faint)">'+g.L.length+'</small></div><div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px">'
+          +g.L.map(function(r){ return '<a href="#" class="mbgo" data-c="'+E(r.c)+'" style="color:var(--text);text-decoration:none"><b>'+E(r.n||r.c)+'</b> '+pc(r.day,1)+(r.rs!=null?' <small style="color:var(--faint)">RS '+r.rs+'</small>':'')+'</a>'; }).join('')+'</div></div>'; }).join('')
+         :'<div style="font-size:12px;color:var(--faint)">'+emptyTxt+'</div>')+'</div>'; };
+    box.innerHTML='<div style="font-weight:800;font-size:13px;margin:18px 0 2px">🏔️ 오늘 신고가 · 신저가 종목</div><div style="font-size:11px;color:var(--faint);margin-bottom:8px">종가가 직전 '+(H.win-1)+'거래일(약 6개월) 최고·최저를 넘은 종목, 업종별로 묶고 거래대금 큰 순. 누르면 종목 화면.</div>'
+      +'<div style="display:flex;gap:20px;flex-wrap:wrap">'+side('🔺 신고가',H.h,'#e5384d','오늘 신고가 종목이 없어요.')+side('🔻 신저가',H.l,'#3b82f6','오늘 신저가 종목이 없어요.')+'</div>';
+    box.querySelectorAll('.mbgo').forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var r=nm[a.dataset.c]||{}; if(mkt==='US')openStock(a.dataset.c,{n:r.n,mk:r.mk}); else openStock(a.dataset.c); }; }); }); }
 function _d2(d){ d=String(d||''); return d.length===8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6):d; }
 var QD=[['주도','#e5384d','20일·60일 모두 강함 — 지금 돈이 몰린 업종'],['약해지는 중','#d4a017','60일은 강했지만 최근 20일 식는 중 — 차익 실현'],['바닥 탈출','#10b981','60일은 약했지만 최근 20일 살아나는 중 — 다음 주도 후보'],['소외','#3b82f6','둘 다 약함 — 돈이 빠져나간 업종']];
 function quad(p,m){ var x=p[1]>=m[1], y=p[0]>=m[0]; return x&&y?0:x?1:y?2:3; }

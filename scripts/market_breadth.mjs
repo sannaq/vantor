@@ -50,7 +50,20 @@ export function rotation(stocks, offs = [20, 10, 5, 0], minCnt = 3) {
       const r60 = med(mem.map((m) => { const e = m.c.length - o; return (m.c[e - 1] / m.c[e - 61] - 1) * 100; }));
       return [r1(r20), r1(r60)];
     });
-    inds.push({ n, cnt: mem.length, pts, top: mem.sort((a, b) => b.tv - a.tv).slice(0, 8).map((m) => m.code) });
+    inds.push({ n, cnt: mem.length, pts, top: mem.sort((a, b) => b.tv - a.tv).slice(0, 8).map((m) => m.code), all: mem.map((m) => m.code) });
   }
-  return { offs, inds: inds.sort((a, b) => b.cnt - a.cnt) };
+  inds.sort((a, b) => b.cnt - a.cnt);
+  const memOf = {}; inds.forEach((x, i) => { for (const c of x.all) memOf[c] = i; delete x.all; }); // 종목코드 → 업종 번호 (조건 검색 '업종 칸' 필터용)
+  return { offs, inds, mem: memOf };
+}
+
+// 오늘 120거래일 신고가·신저가 종목 (종가 기준, 직전 119일과 비교)
+export function highsLows(stocks, win = 120) {
+  const h = [], l = [];
+  for (const s of stocks) {
+    const c = (s.cs || []).filter((x) => x && x[4] > 0).map((x) => +x[4]); if (c.length < win) continue;
+    const px = c[c.length - 1], prev = c.slice(-win, -1);
+    if (px > Math.max(...prev)) h.push(s.c); else if (px < Math.min(...prev)) l.push(s.c);
+  }
+  return { win, h, l };
 }

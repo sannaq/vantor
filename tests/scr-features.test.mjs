@@ -96,3 +96,10 @@ test('시장 폭·업종 순환', () => {
   const r = rotation(st); const up = r.inds.find((x) => x.n === '상승업종');
   assert.ok(up.pts[3][0] > 0 && up.pts[3][1] > 0); assert.equal(up.top.length, 8);
 });
+import { highsLows } from '../scripts/market_breadth.mjs';
+test('업종 소속·신고가 목록', () => {
+  const mk = (f) => Array.from({ length: 160 }, (_, i) => ['d' + i, 0, 0, 0, f(i), 1]);
+  const st = [{ c: 'U', cs: mk((i) => 100 + i), ind: 'A', tv: 1 }, { c: 'D', cs: mk((i) => 300 - i), ind: 'A', tv: 2 }, { c: 'F', cs: mk(() => 100), ind: 'A', tv: 3 }];
+  const r = rotation(st); assert.equal(r.mem.U, 0); assert.equal(r.inds[0].all, undefined);
+  const hl = highsLows(st); assert.deepEqual(hl.h, ['U']); assert.deepEqual(hl.l, ['D']);
+});
