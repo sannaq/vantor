@@ -122,6 +122,8 @@ function tableCmp(L,A,per){
     ['PER',function(o){return o.r.per>0?(+o.r.per).toFixed(1)+'배':(o.r.per==null?'—':'적자');}],
     ['RSI',function(o){return o.r.rsi==null?'—':Math.round(o.r.rsi);}],
     ['60일선 대비',function(o){return pc(o.r.d60,1);}],
+    ['증권사 목표가 여력',function(o){return o.r.up==null?'—':pc(o.r.up,0);},function(o){return o.r.up;},1],
+    ['증권사 의견',function(o){return o.r.rc==null?'—':E((window._rcTxt||String)(o.r.rc))+' <small style="color:var(--faint)">'+o.r.rc.toFixed(1)+'</small>';},function(o){return o.r.rc;},1],
     ['52주 고점 대비',function(o){return o.r.hi==null?'—':(+o.r.hi).toFixed(1)+'%';}],
     ['시가총액',function(o){ var v=o.r.mc; if(v==null)return '—'; return o.x.us?(v>=1e6?'$'+(v/1e6).toFixed(2)+'T':v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+Math.round(v)+'M'):(v>=10000?(v/10000).toFixed(1)+'조':Math.round(v).toLocaleString()+'억'); }],
     ['추세',function(o){ return E(((o.r.ref||[]).filter(function(t){return /추세|횡보/.test(t);})[0])||'—'); }],
@@ -244,6 +246,105 @@ function bindJ(el,L){
     var csv='\ufeff'+hd.join(',')+'\n'+jl().map(function(e){ var r=e.exitPx>0?ret(e,e.exitPx):null; return [e.c,e.n,e.us?'미국':'국내',e.date,e.px,e.qty,e.stop,e.target,e.reason,e.memo,e.exitDate,e.exitPx,r==null?'':r.toFixed(2),e.exitNote].map(q).join(','); }).join('\n');
     var a2=document.createElement('a'); a2.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a2.download='매매일지_'+today()+'.csv'; a2.click(); };
 }
+/* ═══════════ 증권사 목표주가 카드 (종목 화면, 2026-12-24 ⑧) ═══════════ */
+function consCard(code,opt){
+  var us=!!(opt&&opt.mk&&/^(NASDAQ|NYSE|AMEX)$/i.test(opt.mk))||/^[A-Z.]+$/.test(String(code));
+  var x={c:code,us:us};
+  scrRow(x).then(function(r){
+    var host=document.getElementById('metGrid'); if(!host||!r||(r.tp==null&&r.rc==null))return;
+    var old=document.getElementById('consCard'); if(old)old.remove();
+    var rc=r.rc, lab=(window._rcTxt||String)(rc), pos=rc==null?null:Math.max(0,Math.min(100,(rc-1)/4*100));
+    var d=document.createElement('div'); d.id='consCard'; d.className='card'; d.style.cssText='margin-top:12px;padding:12px 14px';
+    d.innerHTML='<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center"><div><div style="font-size:11.5px;color:var(--faint)">🎯 증권사 평균 목표주가</div><div style="font-size:20px;font-weight:800">'+(r.tp==null?'—':money(r.tp,us))+(r.up==null?'':' <span style="font-size:14px">'+pc(r.up,1)+'</span>')+'</div><div style="font-size:11px;color:var(--faint)">현재가 대비 여력 · 최근 장 마감 기준</div></div>'
+      +(rc==null?'':'<div style="flex:1;min-width:220px"><div style="font-size:11.5px;color:var(--faint)">투자의견 평균 <b style="color:var(--text)">'+E(lab)+'</b> ('+rc.toFixed(2)+' / 5)</div>'
+        +'<div style="position:relative;height:8px;border-radius:4px;margin:8px 0 3px;background:linear-gradient(90deg,#3b82f6,#9ca3af 50%,#e5384d)"><i style="position:absolute;left:calc('+pos+'% - 6px);top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--text)"></i></div>'
+        +'<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint)"><span>적극 매도</span><span>중립</span><span>적극 매수</span></div></div>')
+      +'</div><div style="font-size:11px;color:var(--faint);margin-top:6px">네이버 증권의 증권사 컨센서스 평균입니다. 보고서가 적은 종목은 한두 곳의 의견일 수 있어요.</div>';
+    host.parentNode.insertBefore(d,host.nextSibling); });
+}
+function hookStock(){ if(typeof openStock!=='function'||openStock._cons)return; var _os=openStock; window.openStock=function(c,opt){ var r=_os.apply(this,arguments); try{ consCard(c,opt); }catch(e){} return r; }; window.openStock._cons=1; }
+hookStock(); window.addEventListener('DOMContentLoaded',hookStock); window.addEventListener('load',hookStock); // app.js 가 이 파일보다 뒤에 실린다
+
+/* ═══════════ 💼 포트폴리오 요약 (2026-12-24 ⑥) ═══════════
+ * 자료: 매매일지 진행 중 기록(수량 있는 것) + AI 차트 분석에 저장된 평단(aurHoldings, 수량 있는 것)
+ * 미국 종목은 원달러 환율로 원화 환산                                                         */
+var PF_COL=['#8b5cf6','#0ea5e9','#f97316','#10b981','#e5384d','#d4a017','#6366f1','#14b8a6','#ec4899','#84cc16'];
+var KRIND=null;
+function krInd(){ if(KRIND)return Promise.resolve(KRIND);
+  return Promise.all([J('feeds/stock-detail.json'),J('feeds/industries.json')]).then(function(a){ var nm={}; ((a[1]||{}).items||[]).forEach(function(x){ nm[x[0]]=x[1]; });
+    KRIND={}; var it=(a[0]||{}).items||{}; Object.keys(it).forEach(function(c){ var k=it[c]&&it[c].ind; if(k!=null)KRIND[c]=nm[k]||('업종 '+k); }); return KRIND; }); }
+function fx(){ try{ var x=(typeof IDX!=='undefined'&&IDX||[]).filter(function(y){return y.nm==='USD/KRW';})[0]; if(x&&x.v>500)return {v:+x.v,real:!!x._real}; }catch(e){} return {v:1350,real:false}; }
+function positions(){
+  var map={}, noQty=[];
+  jl().filter(function(e){return !(e.exitPx>0);}).forEach(function(e){
+    if(!(e.qty>0)){ noQty.push(e); return; }
+    var k=(e.us?'US:':'KR:')+e.c, p=map[k]||(map[k]={c:e.c,n:e.n,mk:e.mk,us:!!e.us,qty:0,cost:0,src:'매매일지',stop:null,target:null});
+    p.qty+=+e.qty; p.cost+=e.px*e.qty; if(e.stop>0)p.stop=e.stop; if(e.target>0)p.target=e.target; });
+  var H=(typeof _holdings==='function')?_holdings():ld('aurHoldings',{});
+  Object.keys(H).forEach(function(key){ var h=H[key]; if(!(h&&h.avg>0&&h.qty>0))return;
+    var hit=(LIST||[]).filter(function(x){return String(x.c).toUpperCase()===key;})[0]; if(!hit)return;
+    var k=(hit.us?'US:':'KR:')+hit.c; if(map[k])return;
+    map[k]={c:hit.c,n:hit.n,mk:hit.mk,us:hit.us,qty:+h.qty,cost:h.avg*h.qty,src:'저장한 평단',stop:null,target:null}; });
+  return {list:Object.keys(map).map(function(k){ var p=map[k]; p.avg=p.cost/p.qty; return p; }),noQty:noQty};
+}
+function donut(parts,size){ var R=size/2, r=R*0.62, tot=parts.reduce(function(s,p){return s+p.v;},0), a=-Math.PI/2, out='';
+  if(!(tot>0))return '';
+  if(parts.length===1)return '<svg width="'+size+'" height="'+size+'"><circle cx="'+R+'" cy="'+R+'" r="'+((R+r)/2)+'" fill="none" stroke="'+parts[0].c+'" stroke-width="'+(R-r)+'"/></svg>';
+  parts.forEach(function(p){ var b=a+p.v/tot*Math.PI*2, L=(b-a)>Math.PI?1:0;
+    var P=function(rr,t){ return (R+rr*Math.cos(t)).toFixed(2)+','+(R+rr*Math.sin(t)).toFixed(2); };
+    out+='<path d="M'+P(R,a)+' A'+R+','+R+' 0 '+L+' 1 '+P(R,b)+' L'+P(r,b)+' A'+r+','+r+' 0 '+L+' 0 '+P(r,a)+' Z" fill="'+p.c+'"><title>'+E(p.n)+' '+(p.v/tot*100).toFixed(1)+'%</title></path>'; a=b; });
+  return '<svg width="'+size+'" height="'+size+'">'+out+'</svg>'; }
+function renderPf(){
+  var el=document.getElementById('pfBox'); if(!el)return;
+  el.innerHTML='<div style="color:var(--faint);font-size:12px;padding:10px 0">보유 종목 불러오는 중…</div>';
+  list().then(function(){
+    var P=positions(), L0=P.list;
+    if(!L0.length){ el.innerHTML='<div style="color:var(--faint);font-size:12.5px;padding:24px 0;text-align:center;line-height:1.8">아직 보유 종목이 없어요.<br>📝 매매일지에 <b>수량</b>까지 적은 매수 기록이 여기에 모여요.'+(P.noQty.length?'<br>수량이 빠진 진행 중 기록 '+P.noQty.length+'건이 있어요 — 일지에서 [고치기]로 수량을 넣어 주세요.':'')+'<br><button class="scfil pfnew" style="margin-top:10px;border-color:var(--gold);color:var(--gold);font-weight:800">+ 매수 기록 쓰기</button></div>';
+      var b=el.querySelector('.pfnew'); if(b)b.onclick=function(){ journalNew(); }; return; }
+    var hasKR=L0.some(function(p){return !p.us;}), hasUS=L0.some(function(p){return p.us;});
+    Promise.all([quotes(L0),window._scrLoad&&hasKR?window._scrLoad('KR'):null,window._scrLoad&&hasUS?window._scrLoad('US'):null,hasKR?krInd():null]).then(function(a){
+      var Q=a[0]||{}, SK={}, SU={}, IND=a[3]||{}, F=fx();
+      ((a[1]||{}).rows||[]).forEach(function(r){ SK[r.c]=r; }); ((a[2]||{}).rows||[]).forEach(function(r){ SU[r.c]=r; });
+      var rows=L0.map(function(p){ var q=Q[p.c], px=q&&q.px||null, s=(p.us?SU:SK)[p.c]||{}, k=p.us?F.v:1;
+        var val=px?px*p.qty:null, cost=p.cost;
+        return Object.assign({},p,{px:px,s:s,valK:val==null?cost*k:val*k,costK:cost*k,pnl:val==null?null:(val-cost)*k,ret:px?(px/p.avg-1)*100:null,
+          ind:p.us?(s.ind||'기타'):(IND[p.c]||'기타'),dyK:(!p.us&&s.dy!=null&&val!=null)?val*s.dy/100:null}); });
+      rows.sort(function(x,y){return y.valK-x.valK;});
+      var tot=rows.reduce(function(t,r){return t+r.valK;},0), cost=rows.reduce(function(t,r){return t+r.costK;},0), pnl=tot-cost;
+      var dy=rows.reduce(function(t,r){return t+(r.dyK||0);},0), dyN=rows.filter(function(r){return r.dyK!=null;}).length;
+      var top=rows[0], tw=tot>0?top.valK/tot*100:0;
+      var inds={}; rows.forEach(function(r){ inds[r.ind]=(inds[r.ind]||0)+r.valK; });
+      var IL=Object.keys(inds).map(function(k){return {n:k,v:inds[k]};}).sort(function(a2,b){return b.v-a2.v;});
+      var usW=rows.filter(function(r){return r.us;}).reduce(function(t,r){return t+r.valK;},0)/(tot||1)*100;
+      var won=function(v){ return v==null?'—':(Math.abs(v)>=1e8?(v/1e8).toFixed(2)+'억원':Math.round(v).toLocaleString()+'원'); };
+      var card=function(k,v,s2){ return '<div class="met"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+(s2||'')+'</div></div>'; };
+      var warn=[];
+      if(tw>=30)warn.push('<b>'+E(top.n)+'</b> 한 종목이 '+tw.toFixed(0)+'%예요. 한 종목이 30%를 넘으면 그 종목 하나에 계좌가 크게 흔들려요.');
+      if(IL.length>1&&IL[0].v/tot>=0.5)warn.push('<b>'+E(IL[0].n)+'</b> 업종이 '+(IL[0].v/tot*100).toFixed(0)+'%로 절반을 넘어요.');
+      rows.forEach(function(r){ if(r.stop&&r.px&&r.px<=r.stop)warn.push('<b>'+E(r.n)+'</b>이(가) 일지에 적은 손절가 아래에 있어요.'); });
+      rows.forEach(function(r){ if(r.s.rc!=null&&r.s.rc<2.5)warn.push('<b>'+E(r.n)+'</b> 증권사 의견 평균이 중립 아래('+r.s.rc.toFixed(1)+')예요.'); });
+      el.innerHTML='<div class="metrics" style="margin-bottom:12px">'
+         +card('평가금액',won(tot),rows.length+'종목'+(hasUS?' · 미국은 '+F.v.toLocaleString()+'원/$ 환산'+(F.real?'':' (환율 미수신, 임시값)'):''))
+         +card('평가손익','<span class="'+(pnl>0?'up':pnl<0?'down':'')+'">'+(pnl>0?'+':'')+won(pnl)+'</span>',pc(cost>0?pnl/cost*100:null,2)+' · 투자금 '+won(cost))
+         +card('가장 큰 비중',E(top.n),tw.toFixed(1)+'%')
+         +card('미국 비중',usW.toFixed(0)+'%','국내 '+(100-usW).toFixed(0)+'%')
+         +card('예상 연 배당',dyN?won(dy):'—',dyN?'국내 '+dyN+'종목, 최근 1년 배당률 기준':'국내 배당 자료 있는 종목 없음')+'</div>'
+        +(warn.length?'<div style="border:1px solid #e5384d55;background:#e5384d0d;border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.7;margin-bottom:12px">⚠️ '+warn.join('<br>⚠️ ')+'</div>':'')
+        +'<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center;margin-bottom:14px">'
+          +'<div style="display:flex;gap:14px;align-items:center"><div>'+donut(rows.map(function(r,i){return {n:r.n,v:r.valK,c:PF_COL[i%PF_COL.length]};}),150)+'</div><div style="font-size:12px;line-height:1.9">'+rows.map(function(r,i){ return '<div><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+PF_COL[i%PF_COL.length]+';margin-right:6px"></i>'+E(r.n)+' <b>'+(r.valK/tot*100).toFixed(1)+'%</b></div>'; }).join('')+'</div></div>'
+          +'<div style="flex:1;min-width:240px"><div style="font-size:12px;font-weight:800;margin-bottom:6px">업종 쏠림</div>'+IL.map(function(x){ var w=x.v/tot*100; return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:5px"><span style="width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(x.n)+'</span><span style="flex:1;height:8px;border-radius:4px;background:var(--line);position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:'+w+'%;border-radius:4px;background:'+(w>=50?'#e5384d':'var(--gold)')+'"></i></span><b style="width:44px;text-align:right">'+w.toFixed(0)+'%</b></div>'; }).join('')+'</div></div>'
+        +'<div style="overflow-x:auto"><table class="scrtab"><thead><tr><th class="l">종목</th><th>비중</th><th>수량</th><th>평단</th><th>현재가</th><th>수익률</th><th>평가손익(원)</th><th>목표가 여력</th><th>증권사 의견</th><th>배당률</th><th>점수</th><th>RSI</th><th class="l">업종</th><th class="l">출처</th></tr></thead><tbody>'
+          +rows.map(function(r){ return '<tr data-c="'+E(r.c)+'" data-us="'+(r.us?1:0)+'" style="cursor:pointer"><td class="l" style="white-space:nowrap"><b>'+E(r.n)+'</b> <small style="color:var(--faint)">'+E(r.c)+'</small></td><td>'+(r.valK/tot*100).toFixed(1)+'%</td><td>'+r.qty.toLocaleString()+'</td><td style="white-space:nowrap">'+money(r.avg,r.us)+'</td><td style="white-space:nowrap">'+money(r.px,r.us)+'</td><td>'+pc(r.ret,1)+'</td>'
+            +'<td style="white-space:nowrap">'+(r.pnl==null?'—':'<span class="'+(r.pnl>0?'up':r.pnl<0?'down':'')+'">'+(r.pnl>0?'+':'')+Math.round(r.pnl).toLocaleString()+'</span>')+'</td><td>'+(r.s.up==null?'—':pc(r.s.up,0))+'</td><td style="white-space:nowrap">'+(r.s.rc==null?'—':E((window._rcTxt||String)(r.s.rc)))+'</td><td>'+(r.s.dy==null?'—':r.s.dy.toFixed(2)+'%')+'</td>'
+            +'<td>'+(r.s.total==null?'—':r.s.total)+'</td><td>'+(r.s.rsi==null?'—':Math.round(r.s.rsi))+'</td><td class="l" style="white-space:nowrap;font-size:11.5px">'+E(r.ind)+'</td><td class="l" style="font-size:11px;color:var(--faint);white-space:nowrap">'+E(r.src)+'</td></tr>'; }).join('')
+          +'</tbody></table></div>'
+        +(P.noQty.length?'<div style="font-size:11.5px;color:var(--faint);margin-top:8px">수량이 빠진 매매일지 진행 중 기록 '+P.noQty.length+'건('+P.noQty.map(function(e){return E(e.n);}).join(', ')+')은 비중 계산에서 뺐어요. 일지에서 [고치기]로 수량을 넣으면 포함돼요.</div>':'')
+        +'<div style="font-size:11px;color:var(--faint);margin-top:6px">현재가는 실시간 시세, 목표가·의견·배당률·점수·RSI는 최근 장 마감 기준. 보유 종목은 📝 매매일지(수량 포함)와 AI 차트 분석에 저장한 평단에서 모아요.</div>';
+      el.querySelectorAll('tr[data-c]').forEach(function(tr){ tr.onclick=function(){ var r=rows.find(function(x){return x.c===tr.dataset.c;}); if(r&&typeof openStock==='function')openStock(r.c,r.us?{n:r.n,mk:r.mk}:undefined); }; });
+    });
+  });
+}
+window.renderPf=renderPf;
 window.renderCmp=renderCmp;
 window.renderJournal=renderJournal;
 })();

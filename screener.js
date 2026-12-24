@@ -9,7 +9,7 @@ var S={mkt:'KR',sort:'total',dir:-1,limit:100,f:null,data:{KR:null,US:null},busy
 var DEF={KR:{q:'',mk:'',views:['추천','중립'],score:'',tv:30,dmin:'',dmax:'',vol:'',hi:'',pmin:'',pmax:'',prof:false,trend:'',flow:'',
              fb:false,ib:false,pb:false,smax:'',ssurge:false,div:'',frmin:''},
          US:{q:'',mk:'',views:['추천','중립'],score:'',tv:10,dmin:'',dmax:'',vol:'',hi:'',pmin:'',pmax:'',prof:false,trend:'',mom:'',ind:''}};
-var TECH={r5min:'',r5max:'',r20min:'',r20max:'',r60min:'',r60max:'',vrmin:'',ma20:'',ma60:'',ma120:'',al:false,cx:'',rsimin:'',rsimax:'',mcmin:'',onlyNew:false,pt:''};
+var TECH={r5min:'',r5max:'',r20min:'',r20max:'',r60min:'',r60max:'',vrmin:'',ma20:'',ma60:'',ma120:'',al:false,cx:'',rsimin:'',rsimax:'',mcmin:'',onlyNew:false,pt:'',upmin:'',rcmin:''};
 var PT=[[1,'박스권 돌파','📦'],[2,'눌림목','🪜'],[4,'신고가 첫 진입','🏔️'],[8,'갭 상승 유지','⤴️'],[16,'장대 양봉','🕯️']];
 Object.keys(TECH).forEach(function(k){ DEF.KR[k]=TECH[k]; DEF.US[k]=TECH[k]; });
 var PRESETS={
@@ -25,7 +25,8 @@ var PRESETS={
      ['🩹 RSI 과매도 반등',{rsimax:35,dmin:0.5,tv:30,views:['추천','중립','매수 금지']}],
      ['📈 정배열 + 60일선 위',{al:true,ma60:'up',tv:30}],
      ['📦 박스권 돌파',{pt:'1',tv:30,views:['추천','중립','매수 금지']}],
-     ['🪜 상승 중 눌림목',{pt:'2',tv:30}]],
+     ['🪜 상승 중 눌림목',{pt:'2',tv:30}],
+     ['🎯 목표가 여력 큰 종목',{upmin:30,rcmin:'3.5',tv:30}]],
  US:[['🔥 거래 활발한 추천주',{views:['추천'],tv:50}],
      ['🚀 1년 강세 + 고점 근처',{mom:50,hi:-5,tv:20}],
      ['💎 싸고 흑자인 종목',{pmin:0.1,pmax:15,prof:true,tv:20}],
@@ -35,10 +36,13 @@ var PRESETS={
      ['🩹 RSI 과매도 반등',{rsimax:35,dmin:0.5,tv:20,views:['추천','중립','매수 금지']}],
      ['📈 정배열 + 60일선 위',{al:true,ma60:'up',tv:20}],
      ['📦 박스권 돌파',{pt:'1',tv:20,views:['추천','중립','매수 금지']}],
-     ['🪜 상승 중 눌림목',{pt:'2',tv:20}]]};
+     ['🪜 상승 중 눌림목',{pt:'2',tv:20}],
+     ['🎯 목표가 여력 큰 종목',{upmin:30,rcmin:'3.5',tv:20}]]};
 var TR=['상승 추세','횡보','하락 추세'], FL=['외국인·기관 동반 순매수','외국인·기관 엇갈림','외국인·기관 동반 순매도'];
 // feeds/scr*.json 행: [점수,의견,거래대금,등락,추세번호,수급번호,변동성,고점대비,PER,5일,20일,60일,거래량배수,20일선%,60일선%,120일선%,정배열,크로스,RSI,시총,외국인지분율,미니차트]
-function techOf(a){ return {r5:a[9],r20:a[10],r60:a[11],vr:a[12],d20:a[13],d60:a[14],d120:a[15],al:a[16],cx:a[17],rsi:a[18],mc:a[19],fr:a[20],sp:a[21]||'',pt:a[22]==null?null:a[22]}; }
+function techOf(a){ return {r5:a[9],r20:a[10],r60:a[11],vr:a[12],d20:a[13],d60:a[14],d120:a[15],al:a[16],cx:a[17],rsi:a[18],mc:a[19],fr:a[20],sp:a[21]||'',pt:a[22]==null?null:a[22],tp:a[23]==null?null:a[23],up:a[24]==null?null:a[24],rc:a[25]==null?null:a[25]}; }
+function rcTxt(v){ return v==null?'':v>=4.5?'적극 매수':v>=3.5?'매수':v>=2.5?'중립':v>=1.5?'매도':'적극 매도'; }
+window._rcTxt=rcTxt;
 function joinTech(D,scr,prev){
   var it=(scr&&scr.items)||{}; D.tech=Object.keys(it).length>0; D.techDate=scr&&scr.date;
   D.rows.forEach(function(r){ var a=it[r.c]; if(a)Object.assign(r,techOf(a)); });
@@ -117,11 +121,13 @@ function techPass(r,f){ var v;
   if((v=num(f.mcmin))!=null&&!(r.mc!=null&&r.mc>=v))return false;
   if((v=num(f.frmin))!=null&&!(r.fr!=null&&r.fr>=v))return false;
   if((v=num(f.pt))!=null&&!(r.pt!=null&&(r.pt&v)))return false;
+  if((v=num(f.upmin))!=null&&!(r.up!=null&&r.up>=v))return false;
+  if((v=num(f.rcmin))!=null&&!(r.rc!=null&&r.rc>=v))return false;
   return true; }
 function bigOnly(f){ return S.mkt==='KR'&&(f.fb||f.ib||f.pb||num(f.smax)!=null||f.ssurge||num(f.div)!=null); }
 var COLS={
- KR:[['n','종목','l'],['sp','60일 차트'],['total','점수'],['day','등락'],['r5','5일'],['r20','20일'],['r60','60일'],['tv','거래대금'],['vr','거래량'],['rsi','RSI'],['mc','시총'],['pt','차트 모양','l'],['vol','변동성'],['hi','고점 대비'],['per','PER'],['trend','추세','l'],['fn','외국인'],['in_','기관'],['pn','연기금'],['sr','공매도'],['dy','배당']],
- US:[['n','종목','l'],['sp','60일 차트'],['total','점수'],['day','등락'],['px','현재가'],['r5','5일'],['r20','20일'],['r60','60일'],['tv','거래대금'],['vr','거래량'],['rsi','RSI'],['mc','시총'],['pt','차트 모양','l'],['vol','변동성'],['hi','고점 대비'],['per','PER'],['mom','1년'],['trend','추세','l'],['ind','업종','l']]};
+ KR:[['n','종목','l'],['sp','60일 차트'],['total','점수'],['day','등락'],['r5','5일'],['r20','20일'],['r60','60일'],['tv','거래대금'],['vr','거래량'],['rsi','RSI'],['mc','시총'],['pt','차트 모양','l'],['up','목표가 여력'],['rc','증권사 의견'],['vol','변동성'],['hi','고점 대비'],['per','PER'],['trend','추세','l'],['fn','외국인'],['in_','기관'],['pn','연기금'],['sr','공매도'],['dy','배당']],
+ US:[['n','종목','l'],['sp','60일 차트'],['total','점수'],['day','등락'],['px','현재가'],['r5','5일'],['r20','20일'],['r60','60일'],['tv','거래대금'],['vr','거래량'],['rsi','RSI'],['mc','시총'],['pt','차트 모양','l'],['up','목표가 여력'],['rc','증권사 의견'],['vol','변동성'],['hi','고점 대비'],['per','PER'],['mom','1년'],['trend','추세','l'],['ind','업종','l']]};
 var SPA='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function sparkSvg(s){ if(!s||s.length<2)return '<span style="color:var(--faint)">—</span>';
   var W=72,H=20,n=s.length, pts=[];
@@ -143,6 +149,8 @@ function cell(r,k){
    case 'vr': return r.vr==null?'—':(r.vr>=3?'<b style="color:#e5384d">'+r.vr.toFixed(1)+'배</b>':r.vr.toFixed(1)+'배');
    case 'rsi': return r.rsi==null?'—':'<span style="'+(r.rsi>=70?'color:#e5384d;font-weight:700':r.rsi<=30?'color:#3b82f6;font-weight:700':'')+'">'+Math.round(r.rsi)+'</span>';
    case 'mc': return mcTxt(r.mc);
+   case 'up': return r.up==null?'—':'<span title="평균 목표주가 '+(r.tp||'')+'">'+pct(r.up,0)+'</span>';
+   case 'rc': return r.rc==null?'—':'<span style="font-size:11.5px;'+(r.rc>=3.5?'color:#e5384d;font-weight:700':r.rc<2.5?'color:#3b82f6;font-weight:700':'')+'">'+rcTxt(r.rc)+'</span> <small style="color:var(--faint)">'+r.rc.toFixed(1)+'</small>';
    case 'pt': return r.pt?PT.filter(function(p){return r.pt&p[0];}).map(function(p){ return '<span title="'+p[1]+'" style="font-size:11px;margin-right:4px">'+p[2]+' '+p[1]+'</span>'; }).join(''):'<span style="color:var(--faint)">—</span>';
    case 'total': return '<b>'+(r.total==null?'—':r.total)+'</b> '+viewBadge(r.view);
    case 'day': return pct(r.day);
@@ -192,6 +200,7 @@ function formHTML(D){
       +'🏔️ <b>신고가 첫 진입</b>: 52주 고점의 1% 안으로 들어옴, 직전 20일은 고점에서 3% 넘게 떨어져 있었음<br>'
       +'⤴️ <b>갭 상승 유지</b>: 어제 고가보다 2% 이상 높게 시작해, 양봉으로 어제 고가 위에서 마감<br>'
       +'🕯️ <b>장대 양봉</b>: 시가 대비 +5% 이상 양봉 + 거래량 2배 이상</div>'
+    +row('증권사 목표주가',inp('upmin','예: 20')+' % 이상 여력 '+sel('rcmin',[['','의견 무관'],['3.5','매수 이상'],['4.5','적극 매수만']]),'평균 목표가 ÷ 현재가 · 의견 5점 만점')
     +row('시가총액',inp('mcmin','최소',90)+cur)
     +(US?'':row('외국인 지분율',inp('frmin','최소')+' % 이상'))
     +row('새로 들어온 종목',chk('onlyNew','NEW 만 보기'),D&&D.prev?_d(D.prev.date)+'엔 이 조건에 없던 종목':'전 거래일 자료가 쌓이면 표시')
@@ -217,8 +226,8 @@ function render(){
    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+PRESETS[m].map(function(p,i){ return '<button class="scfil scrp" data-i="'+i+'">'+esc(p[0])+'</button>'; }).join('')
    +sv.map(function(x,i){ return '<span class="scfil" style="display:inline-flex;gap:6px;align-items:center;border-color:var(--gold)"><a class="scrsv" data-i="'+i+'" style="cursor:pointer">💾 '+esc(x.name)+'</a><a class="scrdel" data-i="'+i+'" title="지우기" style="cursor:pointer;color:var(--faint)">✕</a></span>'; }).join('')+'</div>';
   el.innerHTML=top+'<details class="scrform"'+(S.formOpen!=null?(S.formOpen?' open':''):(window.innerWidth>700?' open':''))+'><summary style="cursor:pointer;font-weight:800;font-size:13px;margin-bottom:8px">조건 '+'<span style="color:var(--faint);font-weight:600;font-size:11.5px">— 바꾸면 바로 걸러져요</span></summary>'+formHTML(D)
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="scfil scrreset">처음 조건으로</button><button class="scfil scrsave">💾 이 조건 저장</button><button class="scfil scrcsv">⬇ 결과 엑셀(CSV)</button></div></details>'
-   +'<div id="scrRes" style="margin-top:12px"></div>';
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="scfil scrreset">처음 조건으로</button><button class="scfil scrsave">💾 이 조건 저장</button><button class="scfil scrcsv">⬇ 결과 엑셀(CSV)</button><button class="scfil scrbt" style="border-color:var(--gold);color:var(--gold);font-weight:800">🧪 이 조건 과거 성과</button></div></details>'
+   +'<div id="scrBt"></div><div id="scrRes" style="margin-top:12px"></div>';
   bind(el); renderRes();
   var dt=el.querySelector('.scrform'); if(dt)dt.ontoggle=function(){ S.formOpen=dt.open; };
 }
@@ -262,6 +271,7 @@ function bind(el){
   el.querySelectorAll('.scrsv').forEach(function(a){ a.onclick=function(){ S.f=JSON.parse(JSON.stringify(sv[+a.dataset.i].f)); render(); }; });
   el.querySelectorAll('.scrdel').forEach(function(a){ a.onclick=function(){ var x=sv[+a.dataset.i]; if(!confirm('"'+x.name+'" 조건을 지울까요?'))return;
     var all=saved().filter(function(y){return !(y.mkt===x.mkt&&y.name===x.name);}); localStorage.setItem('aurScr',JSON.stringify(all)); render(); }; });
+  el.querySelector('.scrbt').onclick=function(){ runBt(); };
   el.querySelector('.scrreset').onclick=function(){ S.f=null; render(); };
   el.querySelector('.scrsave').onclick=function(){ var nm=(prompt('저장할 이름 (예: 내 단타 조건)')||'').trim(); if(!nm)return;
     var all=saved().filter(function(y){return !(y.mkt===S.mkt&&y.name===nm);}); all.push({name:nm.slice(0,30),mkt:S.mkt,f:cfg()});
@@ -270,6 +280,58 @@ function bind(el){
     var txt=function(r,k){ var v=k==='trend'?trendOf(r):r[k]; return v==null?'':String(v).replace(/"/g,'""'); };
     var csv='\ufeff코드,'+cols.map(function(c){return c[1];}).join(',')+',의견\n'+out.map(function(r){ return '"'+r.c+'",'+cols.map(function(c){return '"'+txt(r,c[0])+'"';}).join(',')+',"'+(r.view||'')+'"'; }).join('\n');
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='조건검색_'+(S.mkt==='US'?'미국':'국내')+'_'+(S.data[S.mkt].date||'')+'.csv'; a.click(); };
+}
+/* ═══════════ 🧪 조건 백테스트 (2026-12-24 ④) — feeds/scr-bt(-us).json ═══════════ */
+var BT={KR:null,US:null};
+var BT_OUT={score:'추천 점수',views:'종합 의견',per:'PER',prof:'흑자만',flow:'외국인·기관 흐름',mom:'1년 상승률',ind:'업종',fb:'외국인 순매수',ib:'기관 순매수',pb:'연기금 순매수',smax:'공매도 비중',ssurge:'공매도 급증',div:'배당수익률',frmin:'외국인 지분율',mcmin:'시가총액',upmin:'목표가 여력',rcmin:'증권사 의견',onlyNew:'NEW 만 보기',q:'이름·코드'};
+function btIgnored(f){ var o=[];
+  Object.keys(BT_OUT).forEach(function(k){ var v=f[k];
+    if(k==='views'){ if(v&&v.length&&v.length<3)o.push(BT_OUT[k]); return; }
+    if(v===true||(typeof v==='string'&&v.trim()!=='')||(typeof v==='number'&&isFinite(v)))o.push(BT_OUT[k]); });
+  if(num(f.pmin)!=null||num(f.pmax)!=null)o.push('PER');
+  return o.filter(function(x,i){return o.indexOf(x)===i;}); }
+function btPass(a,f,mk){ var v; // a = [코드번호,날짜번호,거래대금,등락,변동성,고점대비,추세,5일,20일,60일,거래량배수,20선,60선,120선,정배열,크로스,RSI,모양,5일뒤,20일뒤]
+  if(f.mk&&String(mk).toUpperCase().indexOf(f.mk)<0)return false;
+  if((v=num(f.tv))!=null&&!(a[2]>=v))return false;
+  if((v=num(f.dmin))!=null&&!(a[3]>=v))return false;
+  if((v=num(f.dmax))!=null&&!(a[3]<=v))return false;
+  if((v=num(f.vol))!=null&&!(a[4]<=v))return false;
+  if((v=num(f.hi))!=null&&!(a[5]>=v))return false;
+  if((v=num(f.hiMax))!=null&&!(a[5]<=v))return false;
+  if(f.trend&&TR[a[6]]!==f.trend)return false;
+  var r={r5:a[7],r20:a[8],r60:a[9],vr:a[10],d20:a[11],d60:a[12],d120:a[13],al:a[14],cx:a[15],rsi:a[16],pt:a[17],mc:null,fr:null};
+  var g=Object.assign({},f,{mcmin:'',frmin:''});
+  if(!techPass(r,g))return false;
+  return true; }
+function stats(xs){ xs=xs.filter(function(v){return v!=null&&isFinite(v);}); if(!xs.length)return null; var s=xs.slice().sort(function(a,b){return a-b;});
+  return {n:xs.length,avg:xs.reduce(function(t,v){return t+v;},0)/xs.length,med:s[Math.floor(s.length/2)],win:xs.filter(function(v){return v>0;}).length/xs.length*100,lo:s[Math.floor(s.length*0.1)],hi:s[Math.floor(s.length*0.9)]}; }
+function runBt(){
+  var box=document.getElementById('scrBt'); if(!box)return; var m=S.mkt, f=cfg();
+  box.innerHTML='<div class="scrbig" style="margin-top:12px;font-size:12px;color:var(--faint)">과거 표본 불러오는 중…</div>';
+  var J=window._loadJ||function(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});};
+  (BT[m]?Promise.resolve(BT[m]):J(m==='US'?'feeds/scr-bt-us.json':'feeds/scr-bt.json').then(function(j){ BT[m]=j; return j; })).then(function(B){
+    if(!B||!B.rows||!B.rows.length){ box.innerHTML='<div class="scrbig" style="margin-top:12px;font-size:12.5px">🧪 과거 표본이 아직 없어요. <b>오늘 장 마감 채점('+(m==='US'?'내일 07:00':'16:40')+')</b> 뒤부터 바로 쓸 수 있어요.</div>'; return; }
+    var mkOf={}; (S.data[m]&&S.data[m].rows||[]).forEach(function(r){ mkOf[r.c]=r.mk; });
+    var hit=[], all5=[], all20=[];
+    B.rows.forEach(function(a){ all5.push(a[18]); all20.push(a[19]); if(btPass(a,f,mkOf[B.codes[a[0]]]||''))hit.push(a); });
+    var h5=stats(hit.map(function(a){return a[18];})), h20=stats(hit.map(function(a){return a[19];})), b5=stats(all5), b20=stats(all20);
+    var ign=btIgnored(f), d0=B.dates[0], d1=B.dates[B.dates.length-1], codes={}; hit.forEach(function(a){ codes[a[0]]=1; });
+    var nm={}; (S.data[m]&&S.data[m].rows||[]).forEach(function(r){ nm[r.c]=r.n; });
+    var P=function(v,d){ return v==null?'—':pct(v,d==null?1:d); };
+    var cell=function(t,h,b){ return '<div class="met"><div class="k">'+t+'</div><div class="v">'+(h?P(h.avg):'—')+'</div><div class="s">'+(h?'중앙값 '+P(h.med)+' · 오른 비율 '+h.win.toFixed(0)+'%<br>기준(전체 평균) '+P(b&&b.avg)+' → '+(h&&b?'<b>'+(h.avg-b.avg>=0?'+':'')+(h.avg-b.avg).toFixed(1)+'%p</b>':'—'):'')+'</div></div>'; };
+    var recent=hit.slice().sort(function(x,y){return y[1]-x[1];}).slice(0,12);
+    box.innerHTML='<div class="scrbig" style="margin-top:12px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px"><b style="font-size:13px">🧪 이 조건 과거 성과</b><span style="font-size:11px;color:var(--faint)">'+_d(B.dates[0])+' ~ '+_d(d1)+' · 5거래일마다 한 번씩 조건을 대 봤을 때 · 거래대금 '+(m==='US'?'500만 달러':'10억')+' 이상 시점만</span></div>'
+      +(hit.length?'<div class="metrics" style="margin-bottom:8px">'
+        +'<div class="met"><div class="k">조건에 맞은 횟수</div><div class="v">'+hit.length.toLocaleString()+'번</div><div class="s">'+Object.keys(codes).length+'종목 · 전체 표본 '+B.rows.length.toLocaleString()+'번</div></div>'
+        +cell('5거래일 뒤 평균',h5,b5)+cell('20거래일 뒤 평균',h20,b20)
+        +'<div class="met"><div class="k">20일 뒤 범위</div><div class="v" style="font-size:15px">'+(h20?P(h20.lo,0)+' ~ '+P(h20.hi,0):'—')+'</div><div class="s">아래 10% ~ 위 10%</div></div></div>'
+        +(hit.length<30?'<div style="font-size:12px;color:#e5384d;margin-bottom:6px">⚠️ 맞은 횟수가 '+hit.length+'번뿐이라 우연일 수 있어요. 조건을 조금 넓혀 30번 이상에서 보세요.</div>':'')
+        +'<div style="font-size:12px;font-weight:800;margin:6px 0 4px">최근 신호</div><div style="overflow-x:auto"><table class="scrtab"><thead><tr><th class="l">날짜</th><th class="l">종목</th><th>그날 등락</th><th>5일 뒤</th><th>20일 뒤</th></tr></thead><tbody>'
+          +recent.map(function(a){ var c=B.codes[a[0]]; return '<tr><td class="l">'+_d(B.dates[a[1]])+'</td><td class="l">'+esc(nm[c]||c)+' <small style="color:var(--faint)">'+esc(c)+'</small></td><td>'+P(a[3],2)+'</td><td>'+P(a[18])+'</td><td>'+P(a[19])+'</td></tr>'; }).join('')+'</tbody></table></div>'
+       :'<div style="font-size:12.5px;padding:6px 0">과거 표본에서 이 조건에 맞은 적이 없어요. 조건을 조금 넓혀 보세요.</div>')
+      +'<div style="font-size:11.5px;color:var(--sub);margin-top:8px;line-height:1.6">'+(ign.length?'⚪ <b>백테스트에서 빠진 조건</b>: '+ign.join(', ')+' — 과거 시점 값이 없어서 이 계산에는 반영하지 않았어요(차트·거래량·이동평균·RSI·차트 모양·등락·고점 대비·변동성·거래대금만 반영).<br>':'')
+        +'수수료·세금·체결 차이는 빼지 않았어요. 지난 몇 달이 하락장이면 기준(전체 평균)도 마이너스이니, <b>기준보다 얼마나 나았는지(%p)</b>를 보세요. 52주 고점은 국내는 받아 둔 약 8개월 안에서 계산해요.</div></div>';
+  });
 }
 window.renderScreener=render;
 window._scrState=S;

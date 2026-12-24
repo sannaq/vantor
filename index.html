@@ -973,6 +973,11 @@ var VT_GATE='9e56862530fc1c1a6411582d0040cee789b230505f6a8bb78b2fe7b7338f8c04'; 
     <p class="sec-sub">살 때 <b>이유·손절가·목표가</b>를 적어 두면 지금 어디쯤인지 보여 주고, 정리할 때 한 줄 돌아보기를 남기면 승률·평균 수익률·손절선을 지켰는지 계산해요. 이 기기에 저장되고 기기 동기화로 옮겨져요.</p>
     <div class="card"><div class="pad" id="jrnlBox"></div></div>
   </div>
+  <div class="view" id="v-pf">
+    <div class="sec-title">💼 포트폴리오</div>
+    <p class="sec-sub">매매일지(수량 포함)와 저장한 평단을 모아 <b>평가금액·손익·비중·업종 쏠림·예상 배당</b>을 한 화면에 보여 줘요. 한 종목 30%↑, 한 업종 50%↑, 손절가 아래, 증권사 의견 중립 아래면 ⚠️로 알려요.</p>
+    <div class="card"><div class="pad" id="pfBox"></div></div>
+  </div>
   <div class="view" id="v-scr">
     <div class="sec-title">🧮 조건 검색</div>
     <p class="sec-sub">점수·거래대금·등락·변동성·52주 고점 대비·PER·추세·수급, 시총 상위 종목은 <b>외국인·기관·연기금 순매수·공매도·배당</b>까지 골라 종목을 걸러요. 위 버튼은 자주 쓰는 조합, 내 조건은 💾 저장.</p>
@@ -1134,9 +1139,9 @@ var VT_GATE='9e56862530fc1c1a6411582d0040cee789b230505f6a8bb78b2fe7b7338f8c04'; 
 <script src="sync-core.js?v=1"></script>
 <script src="ui-layout.js?v=3"></script>
 <script src="quant.js?v=13"></script>
-<script src="app.js?v=186"></script>
-<script src="screener.js?v=3"></script>
-<script src="tools.js?v=1"></script>
+<script src="app.js?v=187"></script>
+<script src="screener.js?v=4"></script>
+<script src="tools.js?v=2"></script>
 <script>/* 새 버전 자동 반영 (10/12) — 깃허브 Pages 는 화면 파일을 브라우저에 최대 10분 붙잡아 둔다. 휴대폰은 탭을 오래 열어 두니 더 오래 간다.
    열 때·다시 볼 때·5분마다 최신 index.html 을 캐시 없이 받아 app.js 번호가 올라갔으면 한 번 새로고침 */
 (function(){ var sc=document.querySelector('script[src*="app.js?v="]'), cur=sc?+(sc.getAttribute('src').match(/v=(\d+)/)||[0,0])[1]:0, busy=false;

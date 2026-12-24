@@ -7,7 +7,7 @@
    MKT=US → 미장(나스닥·NYSE·AMEX, 공식은 score-core.js 미장용): feeds/stock-scores-us.json · stock-picks-us.json · stock-detail-us.json · stock-news-us.json
             종목 키 = 티커(AAPL). 거래대금 단위는 억달러(0.1 = 1천만 달러).
    사용: node scripts/score_all.mjs [최대종목수]   (시험할 땐 숫자를 줘서 일부만) */
-import { scrRow, scrFeatures } from './scr_features.mjs';
+import { scrRow, scrFeatures, btSamples } from './scr_features.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -97,6 +97,8 @@ async function one(s) {
     f._ind = info && info.industryCode != null ? String(info.industryCode) : null;
     f._ti = pickTi(ti);
     const ir = info && info.irScheduleInfo; // 실적 발표(IR) 일정 — 회사가 공시한 것만 있다
+    const ci = info && info.consensusInfo; // 증권사 목표주가·투자의견 (2026-12-24 사용자 결정 ⑧) — 같은 응답에 이미 들어 있다
+    if (ci && (ci.priceTargetMean || ci.recommMean)) f._cons = { t: n(ci.priceTargetMean), r: n(ci.recommMean), d: ci.createDate || null };
     if (ir && ir.irScheduleDate) f._ir = [ir.irScheduleDate.replace(/-/g, ''), ir.title || ''];
     // 거래대금 대비 외국인·기관 순매수 금액 비율(%) — 순매수 수량 × 그날 종가 ÷ (거래량 × 종가)
     const tr = (Array.isArray(trend) ? trend : []).map((x) => ({ f: n(x.foreignerPureBuyQuant) || 0, i: n(x.organPureBuyQuant) || 0, v: n(x.accumulatedTradingVolume) || 0, c: n(x.closePrice) || 0 }));
@@ -278,7 +280,7 @@ try {
   const scrItems = {}, prevItems = {};
   for (const x of fresh) {
     try {
-      const row = scrRow(x, US); if (row) scrItems[x.c] = row;
+      const row = scrRow(x, US, US ? (detail[x.c] && detail[x.c].cons) : x.f._cons); if (row) scrItems[x.c] = row;
       const ps = prevScores && prevScores.date !== date && prevScores.items && prevScores.items[x.c];
       const cs = x.f._cs || [];
       if (ps && cs.length > 22 && cs[cs.length - 2][0] === prevScores.date) {
@@ -292,6 +294,13 @@ try {
   fs.writeFileSync(OUT('scr'), JSON.stringify({ v: 1, date, updated: scores.updated, items: scrItems }));
   if (Object.keys(prevItems).length) fs.writeFileSync(OUT('scr-prev'), JSON.stringify({ v: 1, date: prevScores.date, items: prevItems }));
   console.log('조건 검색 지표', Object.keys(scrItems).length, '종목 · 전 거래일', Object.keys(prevItems).length, '종목');
+  try { // 백테스트 표본 (④) — 5거래일 간격, 거래대금 하한(국내 10억·미국 500만 달러) 넘은 시점만
+    const codes = [], dates = new Set(), bt = [];
+    for (const x of fresh) { const sm = btSamples(x.f._cs || [], US); if (!sm.length) continue; const ci = codes.push(x.c) - 1; for (const r of sm) { dates.add(r[0]); bt.push([ci, ...r]); } }
+    const dl = [...dates].sort(), di = Object.fromEntries(dl.map((d, i) => [d, i]));
+    fs.writeFileSync(OUT('scr-bt'), JSON.stringify({ v: 1, date, codes, dates: dl, rows: bt.map((r) => [r[0], di[r[1]], ...r.slice(2)]) }));
+    console.log('백테스트 표본', bt.length, '건 ·', codes.length, '종목 ·', dl[0], '~', dl.at(-1));
+  } catch (e) { console.error('백테스트 표본 실패:', e.message); }
 } catch (e) { console.error('조건 검색 지표 실패:', e.message); }
 fs.writeFileSync(OUT('stock-scores'), JSON.stringify(scores));
 // 미장 종목 검색 목록 (사이트 검색창 — 한글 이름으로도 찾게, 2026-10-12): [티커, 한글 이름, 거래소] 20일 거래대금 순

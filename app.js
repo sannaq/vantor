@@ -2529,7 +2529,7 @@ setInterval(function(){ var g=$('#glance'); if(g&&g.style.display!=='none'&&$('#
 /* ═══ 메뉴 9개 개편 (2026-10-19 사용자 결정: B 정리형 + 폰 하단 탭바) ═══
    메뉴 하나에 화면 여러 개를 묶고, 묶음 안에서는 #subtabs 로 오간다. 옛 화면 id(radar·recohist·ai·news)는 그대로라 기존 링크·#주소도 그대로 된다. */
 var NAV_GROUPS={ market:[['market','📊 히트맵·업종'],['rank','🏆 순위'],['radar','🎯 레이더'],['pension','🏦 연기금'],['short','📉 공매도'],['heat','🌡️ 과열 지표']], reco:[['reco','🧭 오늘 추천'],['recohist','📈 추천 변동'],['recoval','🧪 검증·성과']],
-  stock:[['stock','🔎 종목'],['scr','🧮 조건 검색'],['cmp','⚖️ 종목 비교'],['jrnl','📝 매매일지'],['ai','🤖 AI 차트 분석']], brief:[['brief','📋 브리핑'],['news','📰 뉴스']], events:[['events','📅 이벤트'],['ipo','🆕 공모주'],['div','💸 배당']] };
+  stock:[['stock','🔎 종목'],['scr','🧮 조건 검색'],['cmp','⚖️ 종목 비교'],['jrnl','📝 매매일지'],['pf','💼 포트폴리오'],['ai','🤖 AI 차트 분석']], brief:[['brief','📋 브리핑'],['news','📰 뉴스']], events:[['events','📅 이벤트'],['ipo','🆕 공모주'],['div','💸 배당']] };
 var NAV_OF={}; Object.keys(NAV_GROUPS).forEach(function(g){ NAV_GROUPS[g].forEach(function(x){ NAV_OF[x[0]]=g; }); });
 function _renderSubtabs(v){ var el=$('#subtabs'); if(!el)return; var g=NAV_GROUPS[NAV_OF[v]];
   if(!g||coinMode){ el.classList.remove('on'); el.innerHTML=''; return; }
@@ -2632,6 +2632,7 @@ function showView(v,noScroll){
   if(v==='scr'&&typeof renderScreener==='function')renderScreener();
   if(v==='cmp'&&typeof renderCmp==='function')renderCmp();
   if(v==='jrnl'&&typeof renderJournal==='function')renderJournal();
+  if(v==='pf'&&typeof renderPf==='function')renderPf();
   if(v==='learn')renderLearn();
   if(v==='reco')renderReco();
   if(v==='recohist')renderRecoHist();

@@ -63,3 +63,21 @@ test('patterns: 신고가 첫 진입은 직전 20일이 고점에서 떨어져 �
   const already = Array.from({ length: 81 }, () => 100);
   assert.equal(patterns(mk(already), 0) & 4, 0);
 });
+
+import { consCols } from '../scripts/scr_features.mjs';
+test('consCols: 목표가 여력과 의견', () => {
+  assert.deepEqual(consCols({ t: 460000, r: 4 }, 400000), [460000, 15, 4]);
+  assert.deepEqual(consCols(null, 100), [null, null, null]);
+  assert.deepEqual(consCols({ t: null, r: 3.5 }, 100), [null, null, 3.5]);
+});
+
+import { btSamples } from '../scripts/scr_features.mjs';
+test('btSamples: 5일 간격 표본과 앞날 수익률', () => {
+  const cs = Array.from({ length: 160 }, (_, i) => ['d' + String(i).padStart(3, '0'), 0, 0, 0, 10000 + i * 10, 100000]);
+  const s = btSamples(cs, false);
+  assert.ok(s.length > 10);
+  const r = s[0]; // 가장 최근 표본 = 끝에서 21번째
+  assert.equal(r[0], 'd139');
+  assert.ok(r[17] > 0 && r[18] > r[17]); // 계속 오르는 자료라 5일 뒤 < 20일 뒤 수익
+  assert.equal(btSamples(cs.map((x) => [...x.slice(0, 5), 1]), false).length, 0); // 거래대금 하한 미달이면 없음
+});
