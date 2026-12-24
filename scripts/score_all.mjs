@@ -7,6 +7,7 @@
    MKT=US → 미장(나스닥·NYSE·AMEX, 공식은 score-core.js 미장용): feeds/stock-scores-us.json · stock-picks-us.json · stock-detail-us.json · stock-news-us.json
             종목 키 = 티커(AAPL). 거래대금 단위는 억달러(0.1 = 1천만 달러).
    사용: node scripts/score_all.mjs [최대종목수]   (시험할 땐 숫자를 줘서 일부만) */
+import { scrRow, scrFeatures } from './scr_features.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -271,6 +272,27 @@ console.log('재무 탭', Object.values(FIN).reduce((s2, m) => s2 + Object.keys(
 fs.writeFileSync(OUT('stock-news'), JSON.stringify({ date, updated: scores.updated, items: news }));
 fs.writeFileSync(OUT('stock-detail'), JSON.stringify({ date, updated: scores.updated, items: detail }));
 console.log('종목 뉴스', Object.keys(news).length, '종목 · 재무', Object.values(detail).filter((d) => d.fin).length, '종목');
+// 조건 검색기 (2026-12-24): 오늘 지표 + '전 거래일' 지표(🆕 비교용). 전 거래일 점수는 덮어쓰기 전 옛 stock-scores 에서, 기술 지표는 일봉 하루 전까지로 계산
+try {
+  let prevScores = null; try { prevScores = JSON.parse(fs.readFileSync(OUT('stock-scores'), 'utf8')); } catch { /* 첫 실행 */ }
+  const scrItems = {}, prevItems = {};
+  for (const x of fresh) {
+    try {
+      const row = scrRow(x, US); if (row) scrItems[x.c] = row;
+      const ps = prevScores && prevScores.date !== date && prevScores.items && prevScores.items[x.c];
+      const cs = x.f._cs || [];
+      if (ps && cs.length > 22 && cs[cs.length - 2][0] === prevScores.date) {
+        const t = scrFeatures(cs.slice(0, -1), x.f._ti, US); const ref = ps[8] || [];
+        const ti = (arr) => { const i = arr.findIndex((q) => ref.includes(q)); return i < 0 ? null : i; };
+        if (t) prevItems[x.c] = [ps[0], ps[1], ps[6] == null ? null : +(US ? ps[6] * 100 : ps[6]).toFixed(1), ps[7], ti(['상승 추세', '횡보', '하락 추세']), ti(['외국인·기관 동반 순매수', '외국인·기관 엇갈림', '외국인·기관 동반 순매도']),
+          ps[9], ps[10], ps[11], t.r5, t.r20, t.r60, t.vr, t.d20, t.d60, t.d120, t.al, t.cx, t.rsi, t.mc, t.fr];
+      }
+    } catch { /* 한 종목 실패는 건너뜀 */ }
+  }
+  fs.writeFileSync(OUT('scr'), JSON.stringify({ v: 1, date, updated: scores.updated, items: scrItems }));
+  if (Object.keys(prevItems).length) fs.writeFileSync(OUT('scr-prev'), JSON.stringify({ v: 1, date: prevScores.date, items: prevItems }));
+  console.log('조건 검색 지표', Object.keys(scrItems).length, '종목 · 전 거래일', Object.keys(prevItems).length, '종목');
+} catch (e) { console.error('조건 검색 지표 실패:', e.message); }
 fs.writeFileSync(OUT('stock-scores'), JSON.stringify(scores));
 // 미장 종목 검색 목록 (사이트 검색창 — 한글 이름으로도 찾게, 2026-10-12): [티커, 한글 이름, 거래소] 20일 거래대금 순
 if (US) fs.writeFileSync(path.join(ROOT, 'feeds/stock-list-us.json'), JSON.stringify(fresh.slice().sort((a, b) => (b.f.tv20 || 0) - (a.f.tv20 || 0)).map((x) => [x.c, x.n, x.mk])));
