@@ -3,490 +3,6 @@
  "note": "위클리 캘린더·실적 일정. 손으로 넣은 주(auto 없음)가 우선이고, 없는 주는 scripts/auto_calendar.py 가 매일 자동으로 만든다(auto: true — 사진 정리로 덮어쓰면 됨). scripts/watch_eval.py 가 지난 일정의 관련 뉴스(news-all.json)와 발표 뒤 주가 반응을 feeds/watch-eval.json 에 채운다. c = ev 주요 이벤트 · pol 정책/통화 · data 지표 · earn 실적 · talk 발언. 실적 when = B 장 전 / A 장 마감 후 (미국 시간).",
  "weeks": [
   {
-   "from": "2026-11-02",
-   "to": "2026-11-08",
-   "src": "자동 정리 — 이벤트·발언·연간 행사·나스닥/국내 IR 실적 일정",
-   "auto": true,
-   "focus": [
-    "Congressional Elections",
-    "시간당 임금",
-    "고용보고서 (비농업 고용)",
-    "빅테크 실적 (애플·AMD)"
-   ],
-   "days": {
-    "2026-11-02": [
-     {
-      "c": "data",
-      "t": "ISM 제조업 PMI",
-      "sub": "한국시간 11/3 00:00",
-      "kw": [
-       "ISM",
-       "제조업",
-       "PMI"
-      ]
-     },
-     {
-      "c": "talk",
-      "t": "ECB Nagel 총재 발언",
-      "kw": [
-       "Nagel"
-      ],
-      "sub": "한국시간 11/2 21:00",
-      "imp": 2
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 ISM 제조업지수",
-      "sub": "한국시간 11/3 00:00",
-      "kw": [
-       "ISM 제조업지수"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "韓 9월 온라인쇼핑동향",
-      "kw": [
-       "9월 온라인쇼핑동향"
-      ],
-      "sub": "한국시간 12:00",
-      "lo": 1
-     },
-     {
-      "c": "ipo",
-      "lo": 1,
-      "t": "신규상장: 영광(구.영광공작소)",
-      "kw": [
-       "영광(구.영광공작소)"
-      ]
-     },
-     {
-      "c": "ipo",
-      "lo": 1,
-      "t": "공모청약: 바로팜(~11/3)·동원파츠(~11/3)",
-      "kw": [
-       "바로팜",
-       "동원파츠"
-      ]
-     },
-     {
-      "c": "earn",
-      "t": "애플·팔란티어·Williams Companies·Vertex Pharmaceuticals·Marriott International (시간 미정)",
-      "tk": "AAPL,PLTR,WMB,VRTX,MAR"
-     },
-     {
-      "c": "earn",
-      "lo": 1,
-      "t": "미국 실적 51곳: Realty Income·IDEXX Laboratories·Entergy·Diamondback Energy·Lumentum·Estee Lauder·Public Service·Ryanair·Fox·Fox·ON Semiconductor·Roku·Loews·SBA Communications·Pershing Square·Neurocrine Biosciences·POSCO HOLDINGS·Check Point·Corebridge Financial·Tower Semiconductor 외 31곳"
-     }
-    ],
-    "2026-11-03": [
-     {
-      "c": "data",
-      "t": "JOLTS 구인·이직",
-      "sub": "한국시간 11/4 00:00",
-      "kw": [
-       "JOLTS",
-       "구인·이직"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "Congressional Elections",
-      "imp": 3,
-      "sub": "한국시간 11/4 00:16",
-      "kw": [
-       "Congressional",
-       "Elections"
-      ]
-     },
-     {
-      "c": "talk",
-      "t": "ECB Nagel 총재 발언",
-      "kw": [
-       "Nagel"
-      ],
-      "sub": "한국시간 11/4 03:00",
-      "imp": 2
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 공장주문",
-      "sub": "한국시간 11/4 00:00",
-      "kw": [
-       "공장주문"
-      ]
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 API 원유재고",
-      "sub": "한국시간 11/4 06:30",
-      "kw": [
-       "API 원유재고"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "韓 10월 소비자물가동향",
-      "kw": [
-       "10월 소비자물가동향"
-      ],
-      "sub": "한국시간 08:00"
-     },
-     {
-      "c": "ipo",
-      "lo": 1,
-      "t": "신규상장: 래블업",
-      "kw": [
-       "래블업"
-      ]
-     },
-     {
-      "c": "ipo",
-      "lo": 1,
-      "t": "공모청약: 넥스아이(~11/4)",
-      "kw": [
-       "넥스아이"
-      ]
-     },
-     {
-      "c": "earn",
-      "t": "AMD·암젠·아리스타·쇼피파이·화이자·이튼 (시간 미정)",
-      "tk": "AMD,AMGN,ANET,SHOP,PFE,ETN"
-     },
-     {
-      "c": "earn",
-      "lo": 1,
-      "t": "미국 실적 92곳: 부킹홀딩스·Marathon Petroleum·Ferrari·Suncor Energy·Itau Unibanco·Apollo Global·MPLX LP·AMTEK·Thomson Reuters·Block·Keurig Dr·Teva Pharmaceutical·Yum! Brands·Waters·Prudential Financial·American International·Sysco·Archer-Daniels-Midland·Fiserv·Fortis 외 72곳"
-     }
-    ],
-    "2026-11-04": [
-     {
-      "c": "data",
-      "t": "ISM 서비스업 PMI",
-      "sub": "한국시간 11/5 00:00",
-      "kw": [
-       "ISM",
-       "서비스업",
-       "PMI"
-      ]
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 ADP 민간고용",
-      "sub": "한국시간 11/4 22:15",
-      "kw": [
-       "ADP 민간고용"
-      ]
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 무역수지",
-      "sub": "한국시간 11/4 22:30",
-      "kw": [
-       "무역수지"
-      ]
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 EIA 원유재고",
-      "sub": "한국시간 11/5 00:30",
-      "kw": [
-       "EIA 원유재고"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "韓 8월 경제활동인구조사 비임금근로 부가조사 결과",
-      "kw": [
-       "8월 경제활동인구조사 "
-      ],
-      "sub": "한국시간 12:00",
-      "lo": 1
-     },
-     {
-      "c": "data",
-      "t": "韓 8월 경제활동인구조사 비경제활동인구 부가조사 결과",
-      "kw": [
-       "8월 경제활동인구조사 "
-      ],
-      "sub": "한국시간 12:00",
-      "lo": 1
-     },
-     {
-      "c": "ipo",
-      "lo": 1,
-      "t": "신규상장: 아이엠스팩1호·이에스티",
-      "kw": [
-       "아이엠스팩1호",
-       "이에스티"
-      ]
-     },
-     {
-      "c": "ipo",
-      "lo": 1,
-      "t": "공모청약: 영광와이케이엠씨(~11/5)",
-      "kw": [
-       "영광와이케이엠씨"
-      ]
-     },
-     {
-      "c": "earn",
-      "t": "맥도날드·노보노디스크·ARM·퀄컴·우버·McKesson (시간 미정)",
-      "tk": "MCD,NVO,ARM,QCOM,UBER,MCK"
-     },
-     {
-      "c": "earn",
-      "lo": 1,
-      "t": "미국 실적 136곳: 앱러빈·CVS Health·Emerson Electric·Motorola Solutions·메르카도리브레·Manulife Financial·W.W. Grainger·Allstate ·Cencora·MetLife·Aflac Incorporated·Datadog·Edwards Lifesciences·Medline·세노버스·Sun Life·Royalty Pharma·Revolution Medicines·Chunghwa Telecom·Martin Marietta 외 116곳"
-     }
-    ],
-    "2026-11-05": [
-     {
-      "c": "data",
-      "t": "주간 신규 실업수당 청구건수",
-      "sub": "한국시간 11/5 22:30",
-      "kw": [
-       "주간",
-       "신규",
-       "실업수당"
-      ],
-      "imp": 2
-     },
-     {
-      "c": "pol",
-      "t": "영란은행(BOE) 금리 결정",
-      "kw": [
-       "BOE",
-       "영란은행"
-      ],
-      "sub": "한국시간 11/5 21:00",
-      "imp": 2
-     },
-     {
-      "c": "talk",
-      "t": "영란은행 베일리 총재 발언",
-      "kw": [
-       "베일리",
-       "Bailey"
-      ],
-      "sub": "한국시간 11/5 21:30",
-      "imp": 2
-     },
-     {
-      "c": "talk",
-      "t": "연준 해맥 위원 발언",
-      "kw": [
-       "해맥",
-       "Hammack"
-      ],
-      "sub": "한국시간 11/5 22:50"
-     },
-     {
-      "c": "talk",
-      "t": "연준 바킨 위원 발언",
-      "kw": [
-       "바킨",
-       "Barkin"
-      ],
-      "sub": "한국시간 11/5 23:10"
-     },
-     {
-      "c": "talk",
-      "t": "ECB Nagel 총재 발언",
-      "kw": [
-       "Nagel"
-      ],
-      "sub": "한국시간 11/6 02:45",
-      "imp": 2
-     },
-     {
-      "c": "talk",
-      "t": "ECB 라가르드 총재 발언",
-      "kw": [
-       "라가르드",
-       "Lagarde"
-      ],
-      "sub": "한국시간 11/6 03:00",
-      "imp": 2
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 챌린저 감원",
-      "sub": "한국시간 11/5 19:30",
-      "kw": [
-       "챌린저 감원"
-      ]
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 천연가스 재고",
-      "sub": "한국시간 11/6 00:30",
-      "kw": [
-       "천연가스 재고"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "韓 9월 국제수지(잠정)",
-      "kw": [
-       "9월 국제수지"
-      ],
-      "sub": "한국시간 08:00"
-     },
-     {
-      "c": "ipo",
-      "lo": 1,
-      "t": "공모청약: 옵토닉스(~11/6)",
-      "kw": [
-       "옵토닉스"
-      ]
-     },
-     {
-      "c": "earn",
-      "t": "도요타·코노코필립스·소니·Monster Beverage·Parker-Hannifin·Southern  (시간 미정)",
-      "tk": "TM,COP,SONY,MNST,PH,SO"
-     },
-     {
-      "c": "earn",
-      "lo": 1,
-      "t": "미국 실적 125곳: 에어비앤비·Duke Energy·Canadian Natural·클라우드플레어·The Cigna·EOG Resources·Simon Property·Air Products·Kimberly-Clark·TC Energy·Cardinal Health·Cummins·Wheaton Precious·Targa Resources·Becton Dickinson·Natera·Sempra·Vivmark Residential·Devon Energy·Atlassian 외 105곳"
-     }
-    ],
-    "2026-11-06": [
-     {
-      "c": "data",
-      "t": "시간당 임금",
-      "imp": 3,
-      "sub": "한국시간 11/6 22:30",
-      "kw": [
-       "시간당",
-       "임금"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "고용보고서 (비농업 고용)",
-      "imp": 3,
-      "sub": "한국시간 11/6 22:30",
-      "kw": [
-       "고용보고서",
-       "비농업",
-       "고용"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "실업률",
-      "imp": 3,
-      "sub": "한국시간 11/6 22:30",
-      "kw": [
-       "실업률"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "미시간대 소비자심리",
-      "sub": "한국시간 11/7 00:00",
-      "kw": [
-       "미시간대",
-       "소비자심리"
-      ]
-     },
-     {
-      "c": "data",
-      "t": "미시간대 기대 인플레이션",
-      "sub": "한국시간 11/7 00:00",
-      "kw": [
-       "미시간대",
-       "기대",
-       "인플레이션"
-      ]
-     },
-     {
-      "c": "talk",
-      "t": "연준 윌리엄스 위원 발언",
-      "kw": [
-       "윌리엄스",
-       "Williams"
-      ],
-      "sub": "한국시간 11/6 18:30"
-     },
-     {
-      "c": "talk",
-      "t": "연준 무살렘 위원 발언",
-      "kw": [
-       "무살렘",
-       "Musalem"
-      ],
-      "sub": "한국시간 11/6 23:10"
-     },
-     {
-      "c": "talk",
-      "t": "일본은행 우에다 총재 발언",
-      "kw": [
-       "우에다",
-       "Ueda"
-      ],
-      "sub": "한국시간 11/7 01:00",
-      "imp": 2
-     },
-     {
-      "c": "talk",
-      "t": "연준 보우먼 위원 발언",
-      "kw": [
-       "보우먼",
-       "Bowman"
-      ],
-      "sub": "한국시간 11/7 02:15"
-     },
-     {
-      "c": "talk",
-      "t": "연준 데일리 위원 발언",
-      "kw": [
-       "데일리",
-       "Daly"
-      ],
-      "sub": "한국시간 11/7 03:00"
-     },
-     {
-      "c": "data",
-      "lo": 1,
-      "t": "美 소비자신용",
-      "sub": "한국시간 11/7 05:00",
-      "kw": [
-       "소비자신용"
-      ]
-     },
-     {
-      "c": "ipo",
-      "lo": 1,
-      "t": "공모청약: 에이엘로봇(~11/9)",
-      "kw": [
-       "에이엘로봇"
-      ]
-     },
-     {
-      "c": "earn",
-      "t": "Enbridge (시간 미정)",
-      "tk": "ENB"
-     },
-     {
-      "c": "earn",
-      "lo": 1,
-      "t": "미국 실적 24곳: Moderna·Brookfield Asset·Humana·Honda Motor·비스트라(전)·Ubiquiti·PPL·EchoStar(전)·Brookfield Infrastructure·Plains All·Franklin Templeton·Emera Incorporated·TELUS·Charter Communications·Elanco Animal·Freedom Holding·KT·MSG Knickerbockers·Essent·Fluor 외 4곳"
-     }
-    ]
-   }
-  },
-  {
    "from": "2026-11-09",
    "to": "2026-11-15",
    "src": "자동 정리 — 이벤트·발언·연간 행사·나스닥/국내 IR 실적 일정",
@@ -3358,6 +2874,174 @@
      }
     ]
    }
+  },
+  {
+   "from": "2026-12-28",
+   "to": "2027-01-03",
+   "src": "자동 정리 — 이벤트·발언·연간 행사·나스닥/국내 IR 실적 일정 (실적 일정 못 받음)",
+   "auto": true,
+   "focus": [
+    "FOMC 의사록 공개"
+   ],
+   "days": {
+    "2026-12-28": [
+     {
+      "c": "data",
+      "lo": 1,
+      "t": "美 상품수지",
+      "sub": "한국시간 12/28 22:30",
+      "kw": [
+       "상품수지"
+      ]
+     },
+     {
+      "c": "data",
+      "lo": 1,
+      "t": "美 도매재고",
+      "sub": "한국시간 12/28 22:30",
+      "kw": [
+       "도매재고"
+      ]
+     }
+    ],
+    "2026-12-29": [
+     {
+      "c": "data",
+      "lo": 1,
+      "t": "美 주택가격지수(FHFA)",
+      "sub": "한국시간 12/29 23:00",
+      "kw": [
+       "주택가격지수"
+      ]
+     },
+     {
+      "c": "data",
+      "lo": 1,
+      "t": "美 S&P 코어로직/CS 주택가격지수",
+      "sub": "한국시간 12/29 23:00",
+      "kw": [
+       "S&P 코어로직/CS 주택가격지수"
+      ]
+     },
+     {
+      "c": "data",
+      "lo": 1,
+      "t": "美 API 원유재고",
+      "sub": "한국시간 12/30 06:30",
+      "kw": [
+       "API 원유재고"
+      ]
+     },
+     {
+      "c": "data",
+      "t": "韓 11월 금융기관 가중평균금리",
+      "kw": [
+       "11월 금융기관 가중평"
+      ],
+      "sub": "한국시간 12:00",
+      "lo": 1
+     },
+     {
+      "c": "data",
+      "t": "韓 12월 기업경기조사 결과 및 경제심리지수(ESI)",
+      "kw": [
+       "12월 기업경기조사 결"
+      ],
+      "sub": "한국시간 06:00",
+      "lo": 1
+     }
+    ],
+    "2026-12-30": [
+     {
+      "c": "pol",
+      "t": "FOMC 의사록 공개",
+      "imp": 3,
+      "sub": "한국시간 12/31 04:00",
+      "kw": [
+       "FOMC",
+       "의사록",
+       "공개"
+      ]
+     },
+     {
+      "c": "data",
+      "lo": 1,
+      "t": "美 시카고 PMI",
+      "sub": "한국시간 12/30 23:45",
+      "kw": [
+       "시카고 PMI"
+      ]
+     },
+     {
+      "c": "data",
+      "lo": 1,
+      "t": "美 EIA 원유재고",
+      "sub": "한국시간 12/31 00:30",
+      "kw": [
+       "EIA 원유재고"
+      ]
+     },
+     {
+      "c": "data",
+      "t": "韓 11월 산업활동동향",
+      "kw": [
+       "11월 산업활동동향"
+      ],
+      "sub": "한국시간 08:00"
+     }
+    ],
+    "2026-12-31": [
+     {
+      "c": "ev",
+      "t": "연말 휴장 — 국내 증시 휴장",
+      "imp": 2,
+      "kw": [
+       "연말",
+       "휴장",
+       "국내"
+      ]
+     },
+     {
+      "c": "data",
+      "lo": 1,
+      "t": "美 천연가스 재고",
+      "sub": "한국시간 1/1 00:30",
+      "kw": [
+       "천연가스 재고"
+      ]
+     },
+     {
+      "c": "data",
+      "t": "韓 12월 및 연간 소비자물가동향",
+      "kw": [
+       "12월 및 연간 소비자"
+      ],
+      "sub": "한국시간 08:00"
+     }
+    ],
+    "2027-01-01": [
+     {
+      "c": "ev",
+      "t": "신정 — 국내 증시 휴장",
+      "imp": 2,
+      "kw": [
+       "신정",
+       "국내",
+       "증시"
+      ]
+     },
+     {
+      "c": "data",
+      "t": "12월 수출입동향",
+      "imp": 2,
+      "sub": "한국시간 09:00",
+      "kw": [
+       "12월",
+       "수출입동향"
+      ]
+     }
+    ]
+   }
   }
  ],
  "earnings": [
@@ -3411,5 +3095,5 @@
    "auto": true
   }
  ],
- "checkedAt": "2026-12-27T09:55:07.571930+09:00"
+ "checkedAt": "2026-12-28T06:27:06.949202+09:00"
 }
