@@ -2296,7 +2296,7 @@ var _stkTab='sum';
 function _stkTabs(r){ var el=$('#stockPanel'); if(!el)return; var sg=el.querySelector('.sgrid'); if(!sg||sg.children.length<2)return;
   var L=sg.children[0], R=sg.children[1], rc=R.children, inner=L.querySelector('.stabs'); if(inner)inner.style.display='none';
   var bar=document.createElement('div'); bar.className='stktabs';
-  var T=[['sum','종합'],['flow','수급'],['book','호가'],['fin','재무'],['score','점수'],['news','뉴스']];
+  var T=[['sum','종합'],['tv','📈 트뷰'],['flow','수급'],['book','호가'],['fin','재무'],['score','점수'],['news','뉴스']];
   bar.innerHTML=T.map(function(t){ return '<button data-k="'+t[0]+'">'+t[1]+'</button>'; }).join('');
   var mg=$('#metGrid'); mg.parentNode.insertBefore(bar,mg);
   function show(k){ _stkTab=k; $$('.stktabs button').forEach(function(b){ b.classList.toggle('on',b.dataset.k===k); });
@@ -2304,8 +2304,9 @@ function _stkTabs(r){ var el=$('#stockPanel'); if(!el)return; var sg=el.querySel
     var vis=function(x,on){ if(x)x.style.display=on?'':'none'; };
     vis(mg,sum); vis($('#vscore'),sum); vis(L,!!inn);
     var fp=el.querySelector('#stkFin'); if(k==='fin'){ if(!fp){ fp=document.createElement('div'); fp.id='stkFin'; sg.parentNode.insertBefore(fp,sg); } fp.style.display=''; _renderFin(r,fp); } else if(fp)fp.style.display='none';
+    var tp=el.querySelector('#stkTV'); if(k==='tv'){ if(!tp){ tp=document.createElement('div'); tp.id='stkTV'; tp.style.marginTop='12px'; sg.parentNode.insertBefore(tp,sg); } tp.style.display=''; if(tp._c!==r.c&&window._renderTV){ tp._c=r.c; window._renderTV(r,tp); } } else if(tp)tp.style.display='none';
     vis(rc[0],k==='score'); vis(rc[1],sum); vis(rc[2],k==='news'); vis(rc[3],sum);
-    sg.classList.toggle('one',!inn||k==='flow'||k==='book'); sg.style.display=k==='fin'?'none':'';
+    sg.classList.toggle('one',!inn||k==='flow'||k==='book'); sg.style.display=(k==='fin'||k==='tv')?'none':'';
     if(inn&&inner){ var b=inner.querySelector('button[data-t="'+inn+'"]'); if(b)b.click(); }
     if(sum)setTimeout(function(){ drawStockChart($('#sChart'),SEL||r); },0); }
   bar.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ show(b.dataset.k); }; });
