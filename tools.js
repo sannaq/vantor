@@ -583,17 +583,22 @@ window.renderBreadth=renderBreadth; window.renderRot=renderRot;
 var TV={tf:'D',ind:{ma:true,bb:false,rsi:true}}; try{ var _ti=JSON.parse(localStorage.getItem('aurTvInd')||'null'); if(_ti)TV.ind=Object.assign(TV.ind,_ti); }catch(e){}
 function _tvDark(){ var t=document.documentElement.getAttribute('data-theme'); return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches; }
 function _tvScript(src,test){ return new Promise(function(ok,no){ if(test())return ok(); var s=document.createElement('script'); s.src=src; s.onload=function(){ test()?ok():no(new Error('load')); }; s.onerror=no; document.head.appendChild(s); }); }
-function _tvSym(r){ var x={NYSE:'NYSE',NYS:'NYSE',AMEX:'AMEX',AMS:'AMEX'}[r.mk]||'NASDAQ'; return x+':'+String(r.c).replace('/','.'); }
+var _TVX={NASDAQ:'NASDAQ',NAS:'NASDAQ',NYSE:'NYSE',NYS:'NYSE',AMEX:'AMEX',AMS:'AMEX'};
+/* 거래소는 미국 점수 자료(거래소 코드)에서 찾고, 그래도 없으면(ETF 등) 거래소 없이 넘겨 트레이딩뷰가 스스로 찾게 한다.
+   12/28 검증: 나스닥으로 고정하면 KO·SPY 가 '잘못된 심볼'로 떴다. */
+function _tvSym(r){ var t=String(r.c).replace('/','.'); // r.mk 는 거래소 모르면 'NASDAQ' 기본값이 들어와 믿지 않는다(KO 실측)
+  return _loadJ('feeds/stock-scores-us.json').then(function(j){ var e=j&&j.items&&j.items[r.c], m=e&&_TVX[e[13]]; return m?m+':'+t:t; }).catch(function(){ return t; }); }
 function _tvUS(r,box){
-  box.innerHTML='<div style="font-size:12px;color:var(--faint);margin-bottom:8px">트레이딩뷰 공식 차트 · 시세 15분 지연 · 왼쪽 도구로 선 긋기, 위쪽 <b>지표</b>에서 원하는 지표 추가 · 거래소 '+esc(_tvSym(r))+'</div><div id="tvUS" style="height:560px;border:1px solid var(--line);border-radius:10px;overflow:hidden"></div>';
-  _tvScript('https://s3.tradingview.com/tv.js',function(){return !!window.TradingView;}).then(function(){
-    if(!document.getElementById('tvUS'))return;
-    new TradingView.widget({container_id:'tvUS',symbol:_tvSym(r),interval:'D',timezone:'Asia/Seoul',locale:'kr',theme:_tvDark()?'dark':'light',autosize:true,allow_symbol_change:false,withdateranges:true,hide_side_toolbar:false,save_image:true,studies:['MASimple@tv-basicstudies']});
+  box.innerHTML='<div style="font-size:12px;color:var(--faint);margin-bottom:8px">트레이딩뷰 공식 차트 · 시세 15분 지연 · 왼쪽 도구로 선 긋기, 위쪽 <b>지표</b>에서 원하는 지표 추가 · <span id="tvSymL"></span></div><div id="tvUS" style="height:560px;border:1px solid var(--line);border-radius:10px;overflow:hidden"></div>';
+  Promise.all([_tvScript('https://s3.tradingview.com/tv.js',function(){return !!window.TradingView;}),_tvSym(r)]).then(function(a){ var sym=a[1];
+    if(!document.getElementById('tvUS'))return; var sl=document.getElementById('tvSymL'); if(sl)sl.textContent='종목 '+sym;
+    new TradingView.widget({container_id:'tvUS',symbol:sym,interval:'D',timezone:'Asia/Seoul',locale:'kr',theme:_tvDark()?'dark':'light',autosize:true,allow_symbol_change:false,withdateranges:true,hide_side_toolbar:false,save_image:true,studies:['MASimple@tv-basicstudies']});
   }).catch(function(){ box.querySelector('#tvUS').innerHTML='<div style="padding:30px;color:var(--faint)">트레이딩뷰 차트를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>'; }); }
 function _tvSMA(c,n){ var o=[],s=0; for(var i=0;i<c.length;i++){ s+=c[i].close; if(i>=n)s-=c[i-n].close; if(i>=n-1)o.push({time:c[i].time,value:s/n}); } return o; }
 function _tvBB(c,n,k){ var u=[],l=[]; for(var i=n-1;i<c.length;i++){ var s=0,q=0,j; for(j=i-n+1;j<=i;j++)s+=c[j].close; var m=s/n; for(j=i-n+1;j<=i;j++)q+=Math.pow(c[j].close-m,2); var sd=Math.sqrt(q/n); u.push({time:c[i].time,value:m+k*sd}); l.push({time:c[i].time,value:m-k*sd}); } return [u,l]; }
 function _tvRSI(c,n){ var o=[],g=0,L=0; for(var i=1;i<c.length;i++){ var d=c[i].close-c[i-1].close, up=Math.max(d,0), dn=Math.max(-d,0); if(i<=n){ g+=up; L+=dn; if(i===n){ g/=n; L/=n; o.push({time:c[i].time,value:L?100-100/(1+g/L):100}); } } else { g=(g*(n-1)+up)/n; L=(L*(n-1)+dn)/n; o.push({time:c[i].time,value:L?100-100/(1+g/L):100}); } } return o; }
 function _tvKR(r,box){
+  if(!document.getElementById('tvCss')){ var st=document.createElement('style'); st.id='tvCss'; st.textContent='#tvKR table,#tvRSI table{border-collapse:collapse;margin:0}#tvKR td,#tvRSI td,#tvKR tr,#tvRSI tr{padding:0!important;border:0!important;background:none!important;height:auto!important;line-height:0}'; document.head.appendChild(st); } /* 사이트 표 스타일(모바일 td 여백)이 차트 표에 먹어 아래 날짜 줄이 잘리던 것 */
   var dark=_tvDark(), css=function(v,d){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||d; };
   var UP=css('--up','#e5384d'), DN=css('--down','#2f6bff'), TX=dark?'#c9d1dc':'#475569', GR=dark?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';
   var btn=function(k,t,on){ return '<button class="scfil'+(on?' on':'')+'" data-'+k+'>'+t+'</button>'; };
@@ -614,8 +619,8 @@ function _tvKR(r,box){
     var seen={}, c=[], v=[];
     j.candles.forEach(function(k){ var t=new Date(+k[0]+9*36e5).toISOString().slice(0,10); if(seen[t])return; seen[t]=1; c.push({time:t,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}); v.push({time:t,value:+k[5]||0,color:(+k[4]>=+k[1])?UP+'66':DN+'66'}); });
     c.sort(function(x,y){return x.time<y.time?-1:1;}); v.sort(function(x,y){return x.time<y.time?-1:1;});
-    var LC=window.LightweightCharts, opt=function(h){ return {height:h,layout:{background:{color:'transparent'},textColor:TX,fontFamily:'inherit'},grid:{vertLines:{color:GR},horzLines:{color:GR}},rightPriceScale:{borderColor:GR,minimumWidth:78},timeScale:{borderColor:GR,timeVisible:false},crosshair:{mode:0},localization:{locale:'ko-KR',priceFormatter:function(p){return p<0?'':Math.round(p).toLocaleString();}}}; };
-    var ch=LC.createChart(el,Object.assign(opt(440),{width:el.clientWidth}));
+    var LC=window.LightweightCharts, opt=function(h){ return {autoSize:true,layout:{background:{color:'transparent'},textColor:TX,fontFamily:'inherit'},grid:{vertLines:{color:GR},horzLines:{color:GR}},rightPriceScale:{borderColor:GR,minimumWidth:78},timeScale:{borderColor:GR,timeVisible:false},crosshair:{mode:0},localization:{locale:'ko-KR',priceFormatter:function(p){return p<0?'':Math.round(p).toLocaleString();}}}; };
+    var ch=LC.createChart(el,opt(440));
     var cs=ch.addCandlestickSeries({upColor:UP,downColor:DN,borderUpColor:UP,borderDownColor:DN,wickUpColor:UP,wickDownColor:DN}); cs.setData(c);
     var vs=ch.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false}); ch.priceScale('vol').applyOptions({scaleMargins:{top:.8,bottom:0}}); vs.setData(v);
     cs.priceScale().applyOptions({scaleMargins:{top:.06,bottom:.24}});
@@ -623,15 +628,18 @@ function _tvKR(r,box){
     if(TV.ind.ma)[[5,'#f5a623'],[20,'#2f9e6e'],[60,'#8b5cf6']].forEach(function(m){ if(c.length>=m[0]){ var s=ch.addLineSeries({color:m[1],lineWidth:1.5,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false}); s.setData(_tvSMA(c,m[0])); lines['MA'+m[0]]=s; } });
     if(TV.ind.bb&&c.length>=20){ var bb=_tvBB(c,20,2); [bb[0],bb[1]].forEach(function(d,i){ var s=ch.addLineSeries({color:'#94a3b8',lineWidth:1,lineStyle:2,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false}); s.setData(d); lines[i?'BB하단':'BB상단']=s; }); }
     var rc=null, rel=document.getElementById('tvRSI');
-    if(TV.ind.rsi&&rel){ rc=LC.createChart(rel,Object.assign(opt(120),{width:rel.clientWidth})); rc.applyOptions({localization:{locale:'ko-KR',priceFormatter:function(p){return p.toFixed(0);}}}); var rs=rc.addLineSeries({color:'#8b5cf6',lineWidth:1.5,priceLineVisible:false,autoscaleInfoProvider:function(){return {priceRange:{minValue:0,maxValue:100}};}}); rs.setData(_tvRSI(c,14)); rs.createPriceLine({price:70,color:UP,lineWidth:1,lineStyle:2,axisLabelVisible:false}); rs.createPriceLine({price:30,color:DN,lineWidth:1,lineStyle:2,axisLabelVisible:false}); lines.RSI=rs;
+    if(TV.ind.rsi&&rel){ rc=LC.createChart(rel,opt(120)); rc.applyOptions({localization:{locale:'ko-KR',priceFormatter:function(p){return p.toFixed(0);}}}); var rs=rc.addLineSeries({color:'#8b5cf6',lineWidth:1.5,priceLineVisible:false,autoscaleInfoProvider:function(){return {priceRange:{minValue:0,maxValue:100}};}}); rs.setData(_tvRSI(c,14)); rs.createPriceLine({price:70,color:UP,lineWidth:1,lineStyle:2,axisLabelVisible:false}); rs.createPriceLine({price:30,color:DN,lineWidth:1,lineStyle:2,axisLabelVisible:false}); lines.RSI=rs;
       var sync=false; ch.timeScale().subscribeVisibleLogicalRangeChange(function(x){ if(sync||!x)return; sync=true; rc.timeScale().setVisibleLogicalRange(x); sync=false; }); rc.timeScale().subscribeVisibleLogicalRangeChange(function(x){ if(sync||!x)return; sync=true; ch.timeScale().setVisibleLogicalRange(x); sync=false; }); }
     var leg=document.getElementById('tvLeg'), last=c[c.length-1];
     function legend(t){ var k=c.find(function(x){return x.time===t;})||last, i=c.indexOf(k), p=i>0?c[i-1].close:k.open, ch2=p?(k.close-p)/p*100:0, col=ch2>=0?UP:DN, f=function(x){return Math.round(x).toLocaleString();};
       leg.innerHTML=k.time+' · 시 '+f(k.open)+' 고 '+f(k.high)+' 저 '+f(k.low)+' 종 <b style="color:'+col+'">'+f(k.close)+' ('+(ch2>=0?'+':'')+ch2.toFixed(2)+'%)</b>'; }
-    legend(last.time); ch.subscribeCrosshairMove(function(pm){ legend(pm&&pm.time?pm.time:last.time); });
+    legend(last.time); ch.subscribeCrosshairMove(function(pm){ var t=pm&&pm.time; if(t&&typeof t==='object')t=t.year+'-'+String(t.month).padStart(2,'0')+'-'+String(t.day).padStart(2,'0'); legend(t||last.time); });
     ch.timeScale().fitContent(); if(rc)rc.timeScale().fitContent();
-    cap.textContent={D:'일봉',W:'주봉',M:'월봉'}[tf]+' '+c.length+'개 · 한국투자 시세 · 휠로 확대·축소, 끌어서 이동, 마우스를 올리면 그날 시가·고가·저가·종가 · 빨강 상승/파랑 하락';
-    var ro=new ResizeObserver(function(){ if(!document.body.contains(el)){ ro.disconnect(); return; } ch.applyOptions({width:el.clientWidth}); if(rc&&rel)rc.applyOptions({width:rel.clientWidth}); }); ro.observe(el);
+    cap.textContent={D:'일봉',W:'주봉',M:'월봉'}[tf]+' '+c.length+'개 · 한국투자 시세'+(tf==='D'?'(장중 15초마다 갱신)':'')+' · 휠로 확대·축소, 끌어서 이동, 마우스를 올리면 그날 시가·고가·저가·종가 · 빨강 상승/파랑 하락';
+    if(tf==='D'){ var live=setInterval(function(){ if(!document.body.contains(el)||TV.tf!==tf){ clearInterval(live); return; } var h=new Date(Date.now()+9*36e5), m=h.getUTCHours()*60+h.getUTCMinutes(), wd=h.getUTCDay(); if(wd===0||wd===6||m<540||m>935)return;
+      proxyJson('/candles?mkt=KR&code='+encodeURIComponent(r.c)+'&tf=D&limit=2').then(function(q){ var k=q&&q.candles&&q.candles[q.candles.length-1]; if(!k||!document.body.contains(el))return; var t=new Date(+k[0]+9*36e5).toISOString().slice(0,10); if(t<last.time)return;
+        var bar={time:t,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}; if(t===last.time){ c[c.length-1]=bar; } else { c.push(bar); } last=c[c.length-1]; cs.update(Object.assign({},bar)); vs.update({time:t,value:+k[5]||0,color:(bar.close>=bar.open)?UP+'66':DN+'66'}); legend(last.time); }); },15000); }
+    /* 크기는 autoSize 로 상자에 맞춤(모바일에서 아래 날짜 줄이 잘리던 것 12/28 수정) */
   }).catch(function(){ var cap=document.getElementById('tvCap'); if(cap)cap.textContent='차트 엔진을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'; }); }
 window._renderTV=function(r,box){ if(!r||!box)return; if(r.ccy==='USD')_tvUS(r,box); else _tvKR(r,box); };
 })();
