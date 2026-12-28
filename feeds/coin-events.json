@@ -5,5 +5,5 @@
   "events": [
     {"date": "2026-12-31", "time": "04:00", "market": "COIN", "type": "policy", "imp": 3, "title": "FOMC 의사록 공개", "note": "연준 톤 변화 — 매파면 크립토 하락 압력.", "src": "ff:FOMC Meeting Minutes"}
   ],
-  "checkedAt": "2026-12-28T09:40:06.189135+09:00"
+  "checkedAt": "2026-12-29T06:00:31.031369+09:00"
 }
