@@ -597,6 +597,9 @@ function _tvUS(r,box){
 function _tvSMA(c,n){ var o=[],s=0; for(var i=0;i<c.length;i++){ s+=c[i].close; if(i>=n)s-=c[i-n].close; if(i>=n-1)o.push({time:c[i].time,value:s/n}); } return o; }
 function _tvBB(c,n,k){ var u=[],l=[]; for(var i=n-1;i<c.length;i++){ var s=0,q=0,j; for(j=i-n+1;j<=i;j++)s+=c[j].close; var m=s/n; for(j=i-n+1;j<=i;j++)q+=Math.pow(c[j].close-m,2); var sd=Math.sqrt(q/n); u.push({time:c[i].time,value:m+k*sd}); l.push({time:c[i].time,value:m-k*sd}); } return [u,l]; }
 function _tvRSI(c,n){ var o=[],g=0,L=0; for(var i=1;i<c.length;i++){ var d=c[i].close-c[i-1].close, up=Math.max(d,0), dn=Math.max(-d,0); if(i<=n){ g+=up; L+=dn; if(i===n){ g/=n; L/=n; o.push({time:c[i].time,value:L?100-100/(1+g/L):100}); } } else { g=(g*(n-1)+up)/n; L=(L*(n-1)+dn)/n; o.push({time:c[i].time,value:L?100-100/(1+g/L):100}); } } return o; }
+/* 한국투자 시세는 가끔 빈 응답(초당 호출 제한)이 와서 두 번까지 다시 묻는다 — 12/28 검증에서 주봉 1회 실패 */
+function _tvGet(q){ var good=function(j){ return j&&j.candles&&j.candles.length>1; }, wait=function(ms){ return new Promise(function(ok){ setTimeout(ok,ms); }); };
+  return proxyJson(q).then(function(j){ if(good(j))return j; return wait(1200).then(function(){ return proxyJson(q); }).then(function(j2){ if(good(j2))return j2; return wait(2500).then(function(){ return proxyJson(q); }); }); }); }
 function _tvKR(r,box){
   if(!document.getElementById('tvCss')){ var st=document.createElement('style'); st.id='tvCss'; st.textContent='#tvKR table,#tvRSI table{border-collapse:collapse;margin:0}#tvKR td,#tvRSI td,#tvKR tr,#tvRSI tr{padding:0!important;border:0!important;background:none!important;height:auto!important;line-height:0}'; document.head.appendChild(st); } /* 사이트 표 스타일(모바일 td 여백)이 차트 표에 먹어 아래 날짜 줄이 잘리던 것 */
   var dark=_tvDark(), css=function(v,d){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||d; };
@@ -612,10 +615,10 @@ function _tvKR(r,box){
   box.querySelectorAll('[data-tf]').forEach(function(b){ b.onclick=function(){ TV.tf=b.dataset.tf; _tvKR(r,box); }; });
   box.querySelectorAll('[data-ind]').forEach(function(b){ b.onclick=function(){ var k=b.dataset.ind; TV.ind[k]=!TV.ind[k]; try{localStorage.setItem('aurTvInd',JSON.stringify(TV.ind));}catch(e){} _tvKR(r,box); }; });
   var tf=TV.tf;
-  Promise.all([_tvScript('https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',function(){return !!window.LightweightCharts;}), proxyJson('/candles?mkt=KR&code='+encodeURIComponent(r.c)+'&tf='+tf+'&limit=100')]).then(function(a){
+  Promise.all([_tvScript('https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',function(){return !!window.LightweightCharts;}), _tvGet('/candles?mkt=KR&code='+encodeURIComponent(r.c)+'&tf='+tf+'&limit=100')]).then(function(a){
     var j=a[1], el=document.getElementById('tvKR'); if(!el||TV.tf!==tf)return;
     var cap=document.getElementById('tvCap');
-    if(!j||!j.candles||j.candles.length<2){ cap.textContent='시세를 받지 못했어요. 잠시 뒤 다시 열어 주세요.'; return; }
+    if(!j||!j.candles||j.candles.length<2){ cap.innerHTML='시세를 받지 못했어요. <a href="#" id="tvRetry" style="color:var(--gold);font-weight:700">다시 불러오기</a>'; var rt=document.getElementById('tvRetry'); if(rt)rt.onclick=function(e){ e.preventDefault(); _tvKR(r,box); }; return; }
     var seen={}, c=[], v=[];
     j.candles.forEach(function(k){ var t=new Date(+k[0]+9*36e5).toISOString().slice(0,10); if(seen[t])return; seen[t]=1; c.push({time:t,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}); v.push({time:t,value:+k[5]||0,color:(+k[4]>=+k[1])?UP+'66':DN+'66'}); });
     c.sort(function(x,y){return x.time<y.time?-1:1;}); v.sort(function(x,y){return x.time<y.time?-1:1;});
