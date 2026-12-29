@@ -42,7 +42,9 @@ jobs:
         run: python3 scripts/automation_schedule.py
       - name: 전 종목 채점
         if: steps.dup.outputs.skip != '1'
-        run: node scripts/score_all.mjs
+        run: |
+          cp feeds/stock-scores.json /tmp/prev-scores.json 2>/dev/null || true  # 내 종목 위험 알림의 '오늘 새로 매수 금지' 비교용
+          node scripts/score_all.mjs
       - name: 실제 성과 기록 (오늘 추천 저장 · 지난 추천 결과 계산)
         if: steps.dup.outputs.skip != '1'
         run: |
@@ -80,6 +82,13 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji
           pip install -q playwright && python -m playwright install --with-deps chromium
           python3 scripts/picks_image.py
+      - name: 내 종목 위험 알림 (관심·보유·매매일지 → 추천 채널, 2026-12-29)
+        if: steps.day.outputs.open == '1'
+        env:
+          VANTOR_SYNC_CODE: ${{ secrets.VANTOR_SYNC_CODE }}
+          PREV_SCORES: /tmp/prev-scores.json
+          DISCORD_RECO_WEBHOOK: ${{ (github.event_name == 'schedule' || github.event.inputs.send == 'yes') && secrets.DISCORD_RECO_WEBHOOK || '' }}
+        run: node scripts/my_risk.mjs
       - name: 만든 이미지 보관 (7일)
         if: steps.day.outputs.open == '1'
         uses: actions/upload-artifact@v5
