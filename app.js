@@ -4338,7 +4338,7 @@ function setMode(m){ coinMode=(m==='coin'); renderIdxBar(); if(m!=='coin')closeC
   $$('.segmode button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});
   var strip=$('#idxstrip'); if(strip)strip.style.display=coinMode?'none':''; document.body.classList.toggle('coin-on',!!coinMode);
   _applyCoinMenu(coinMode); // 코인 모드 전용 상단 메뉴(홈/RADAR/섹터/뉴스/관심/기초)
-  var db=$('#demoban'); if(db)db.style.display=coinMode?'none':'';
+  var db=$('#demoban'); if(db)db.style.display=(coinMode||(useReal&&!_proxyDown))?'none':''; // 12/29: 이미 연결된 뒤 주식 모드로 들어오면 안내가 다시 떠 안 사라지던 문제
   var brf=$('#brief'); if(brf)brf.style.display=coinMode?'none':'';           // 주식 브리핑은 코인 모드에서 숨김
   var brb=$('#briefBoard'); if(brb)brb.style.display=coinMode?'none':'';       // 증시 요약·안내도 코인 모드에서 숨김
   var ecl=$('#econCal'); if(ecl)ecl.style.display=coinMode?'none':'';           // 경제 일정도 코인 모드에서 숨김
