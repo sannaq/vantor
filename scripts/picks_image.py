@@ -216,6 +216,51 @@ def spy_warn(p):
             f'⚠ <b>하락장 주의</b> — S&amp;P500(SPY ${s["px"]:,.2f})이 200일선(${s["ma200"]:,.2f})보다 {abs(s["gap"])}% 아래 · 모멘텀 종목 급반전 주의 (점수는 그대로)</div>')
 
 
+def _kr_regime():
+    """시장 국면 (feeds/breadth.json rows: [날짜, 60일선 위 %, 오른 종목 %, 신고가, 신저가, 표본, 동일가중 지수]) — 사이트 app.js _regimeOf 와 같은 기준"""
+    try:
+        with open(os.path.join(ROOT, "feeds/breadth.json"), encoding="utf-8") as f:
+            r = json.load(f)["rows"]
+        r20, a60 = r[-1][6] / r[-21][6] - 1, r[-1][1]
+    except Exception:
+        return None
+    return {"k": "up" if r20 >= 0.04 and a60 >= 50 else "down" if (r20 <= -0.04 or a60 <= 35) else "side", "r20": r20, "a60": a60}
+
+
+def regime_warn(p):
+    """(2026-12-29 사용자 결정) 국내 이미지 맨 위 — 시장 국면 한 줄 + 성적 부진 경고 (feeds/track-summary.json warn)"""
+    if US:
+        return ""
+    out = ""
+    g = _kr_regime()
+    if g:
+        lab, c, msg = {"up": ("📈 상승장", UP, "이 추천은 덜 오를 수 있어요 — 덜 흔들리는 종목을 고르는 공식이라 오르는 장에선 뒤처지는 편"),
+                       "down": ("📉 하락장", DN, "이 공식이 잘 버티는 구간 — 덜 빠지는 편이지만 손절 가격은 지키기"),
+                       "side": ("➡️ 횡보장", "#c6cfdb", "방향이 뚜렷하지 않아요 — 추천과 시장 차이가 작게 나는 구간")}[g["k"]]
+        out += (f'<div style="margin-top:12px;padding:10px 14px;border:1px solid {c};border-radius:12px;font-size:13px">'
+                f'시장 국면 <b style="color:{c}">{lab}</b> (거래 활발 종목 지수 20일 {g["r20"] * 100:+.1f}% · 60일선 위 {round(g["a60"])}%) · {msg}</div>')
+    try:
+        with open(os.path.join(ROOT, "feeds/track-summary.json"), encoding="utf-8") as f:
+            w = json.load(f).get("warn")
+    except Exception:
+        w = None
+    if w and w.get("on"):
+        fr, to = w["from"], w["to"]
+        out += (f'<div style="margin-top:8px;padding:10px 14px;border:1px solid #f0b90b;border-radius:12px;background:rgba(240,185,11,.10);font-size:13px">'
+                f'⚠ <b>추천 성적 부진</b> — 20일 결과가 나온 최근 추천 {w["n"]}번({int(fr[4:6])}/{int(fr[6:8])}~{int(to[4:6])}/{int(to[6:8])})이 평균 <b style="color:{DN}">{w["avg"] * 100:.1f}%p</b> 시장보다 낮았고 {w["lose"]}번 시장에 졌어요 · 추천만 보고 사지 말기</div>')
+    return out
+
+
+def weak_note():
+    """매수 금지 칸 설명 — 국면별 (2026-12-29: 상승장에선 매수 금지 종목이 오히려 더 오른 기록)"""
+    g = None if US else _kr_regime()
+    if g and g["k"] == "up":
+        return "상승장이라 참고만 · 하락장에서 피할 목록"
+    if g and g["k"] == "down":
+        return '<b style="color:#f6465d">하락장 · 지금 특히 피하기</b>'
+    return "점수 낮은 순 · 약한 이유"
+
+
 def fear_line(p):
     """시장 심리 한 줄 (feeds/fear-study.json, scripts/fear_study.py 매일 아침) — 공포탐욕지수 + 과거 같은 구간 추천 60일 성적 (2026-10-18)"""
     try:
@@ -253,10 +298,10 @@ def build(p):
 <div class="hd"><h1>🧭 {day} {title}</h1><div class="src">{src}<br>{uni}</div></div>
 <div class="dist"><div>추천 ({p["cut"]["buy"]}점↑)<b style="color:{UP}">{dist["추천"]:,}</b></div><div>중립<b style="color:#f0b90b">{dist["중립"]:,}</b></div>
 <div>매수 금지 ({p["cut"]["ban"]}점 미만)<b style="color:{DN}">{dist["매수 금지"]:,}</b></div><div>평점 기준 (백테스트로 고름)<b style="font-size:13px;line-height:1.5;color:#c6cfdb">{rule}</b></div></div>
-{spy_warn(p)}{fear_line(p)}<div class="book">
+{spy_warn(p)}{regime_warn(p)}{fear_line(p)}<div class="book">
 <div class="pg"><h2><span style="color:{UP}">📈 추천 상위 {len(p["top"])}</span><small>{cmp_note(p)}{liq} {p["liquidN"]:,}종목 중</small></h2>
 {"".join(brow(x, i + 1) for i, x in enumerate(p["top"]))}</div>
-<div class="pg"><h2><span style="color:{DN}">📉 매수 금지 하위 {len(p["weak"])}</span><small>점수 낮은 순 · 약한 이유</small></h2>
+<div class="pg"><h2><span style="color:{DN}">📉 매수 금지 하위 {len(p["weak"])}</span><small>{weak_note()}</small></h2>
 {"".join(brow(x, i + 1, True) for i, x in enumerate(p["weak"]))}</div></div>
 {dropped(p)}
 {track_line(p)}

@@ -3,6 +3,7 @@
    평일 장마감 채점(score_all.mjs) 뒤 한 번. 관심(aurWatch)·보유(aurHoldings)·매매일지 진행 중(aurJournal, 정리가 없는 기록) 국내 종목 중
      ① 오늘 매수 금지인 종목 (어제는 아니었으면 '새로')
      ② 손절가 근처(3% 이내)이거나 이미 아래인 종목 — 손절가는 매매일지에 적은 값, 없으면 보유 종목만 사이트 규칙(score-core levels)의 손절가
+     ③ 매매일지 목표가에 닿았거나 3% 이내인 종목 (2026-12-29 추가)
    이 있으면 DISCORD_RECO_WEBHOOK 으로 한 번 보낸다. 해당 종목이 없으면 보내지 않는다.
    ⚠ 저장소·실행 기록은 공개라 종목 이름·코드를 로그에 찍지 않는다(개수만).
    환경변수: VANTOR_SYNC_CODE(필수), DISCORD_RECO_WEBHOOK(없으면 전송 안 함), PREV_SCORES(어제 stock-scores 경로, 선택),
@@ -70,30 +71,36 @@ async function main() {
   const o = V.ruleFor(M, FGN).o;
   const nm = (c) => (names[c] || c) + '(' + c + ')', tg = (c) => '[' + [...tags[c]].join('·') + ']';
 
-  const banNew = [], banOld = [], stops = [];
+  const banNew = [], banOld = [], stops = [], targets = [];
   for (const c of codes) {
     const it = sc.items[c]; if (!it) continue;
     if (it[1] === '매수 금지') { const was = prev && prev.items && prev.items[c] ? prev.items[c][1] === '매수 금지' : null;
       const why = [...(it[5] || []), ...(it[8] || []).filter((t) => t === '하락 추세' || t.indexOf('적자') === 0)].slice(0, 3).join(' · ');
       (was === false ? banNew : banOld).push(`• ${nm(c)} ${it[0]}점${why ? ' — ' + why : ''} ${tg(c)}`); }
     const je = journal.filter((e) => e.c === c && e.stop > 0).sort((a, b) => b.stop - a.stop)[0];
-    if (!je && !tags[c].has('보유')) continue;
+    const jt = journal.filter((e) => e.c === c && e.target > 0).sort((a, b) => a.target - b.target)[0];
+    if (!je && !jt && !tags[c].has('보유')) continue;
     const cs = await candles(c, 250); if (!cs.length) continue;
-    const px = cs[cs.length - 1][4]; let st = je ? +je.stop : null, src = '일지';
+    const px = cs[cs.length - 1][4];
+    // 목표가 (2026-12-29 사용자 결정 ④) — 매매일지에 적은 목표가에 닿았거나 3% 이내
+    if (jt) { const tgap = px / jt.target - 1; if (tgap >= -NEAR) targets.push([-tgap, `• ${nm(c)} ${won(px)} · 목표 ${won(jt.target)} ${tgap >= 0 ? '**도달 (' + (tgap * 100).toFixed(1) + '% 위)**' : '까지 ' + (-tgap * 100).toFixed(1) + '% 남음'}${jt.px > 0 ? ' · 매수가 대비 ' + ((px / jt.px - 1) * 100 >= 0 ? '+' : '') + ((px / jt.px - 1) * 100).toFixed(1) + '%' : ''} ${tg(c)}`]); }
+    if (!je && !tags[c].has('보유')) continue;
+    let st = je ? +je.stop : null, src = '일지';
     if (st == null) { const L = V.levels(cs, o); st = L && L.st; src = '사이트 규칙'; }
     if (!(st > 0)) continue;
     const gap = px / st - 1;
     if (gap <= NEAR) stops.push([gap, `• ${nm(c)} ${won(px)} · 손절 ${won(st)}(${src}) ${gap <= 0 ? '**아래로 ' + (gap * 100).toFixed(1) + '% 내려감**' : '까지 ' + (gap * 100).toFixed(1) + '% 남음'} ${tg(c)}`]);
   }
-  stops.sort((a, b) => a[0] - b[0]);
-  console.log(`매수 금지 새로 ${banNew.length} · 계속 ${banOld.length} · 손절 근처 ${stops.length}`);
-  if (!banNew.length && !banOld.length && !stops.length) { console.log('알릴 종목 없음 → 전송 안 함'); return; }
+  stops.sort((a, b) => a[0] - b[0]); targets.sort((a, b) => a[0] - b[0]);
+  console.log(`매수 금지 새로 ${banNew.length} · 계속 ${banOld.length} · 손절 근처 ${stops.length} · 목표 근처 ${targets.length}`);
+  if (!banNew.length && !banOld.length && !stops.length && !targets.length) { console.log('알릴 종목 없음 → 전송 안 함'); return; }
   const d = String(sc.date || ''), dd = d ? +d.slice(4, 6) + '/' + +d.slice(6, 8) : '';
   const lines = [`🛡️ **내 종목 위험 알림** · ${dd} 장마감`];
   if (stops.length) lines.push('', '⚠️ **손절가 근처** (3% 이내·아래)', ...stops.map((s) => s[1]));
+  if (targets.length) lines.push('', '💰 **목표가 근처** (3% 이내·도달)', ...targets.map((t) => t[1]));
   if (banNew.length) lines.push('', '🚫 **오늘 새로 매수 금지**', ...banNew);
   if (banOld.length) lines.push('', '🚫 **계속 매수 금지**', ...banOld);
-  lines.push('', '-# 관심·보유·매매일지(진행 중) 국내 종목 기준 · 손절가는 일지에 적은 값, 없으면 사이트 규칙 · 교육용 참고');
+  lines.push('', '-# 관심·보유·매매일지(진행 중) 국내 종목 기준 · 손절가는 일지에 적은 값, 없으면 사이트 규칙 · 목표가는 일지에 적은 값 · 교육용 참고');
   let text = lines.join('\n'); if (text.length > 1950) text = text.slice(0, 1930) + '\n… (더 있음)';
   const hook = (process.env.DISCORD_RECO_WEBHOOK || '').trim();
   if (process.env.DRY === '1' || !hook) { console.log(process.env.DRY === '1' ? text : 'DISCORD_RECO_WEBHOOK 비어 있음 → 전송 안 함'); return; }

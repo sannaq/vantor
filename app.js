@@ -1645,7 +1645,10 @@ function _banLine(x){ var r=_banRisks(x), t=_TCODES[x.us?'US':'KR'], b=t&&t.bans
 function _banHead(trk){ var g=trk&&trk.agg&&trk.agg.h20; if(!g||!g.n)return '';
   var co=(trk.cohorts||[]).filter(function(c){ return c.h20&&!c.h20.pending; }), up=co.filter(function(c){ return c.h20.mkt>0.03; }), dn=co.filter(function(c){ return c.h20.mkt<-0.03; });
   var M=function(a){ var v=a.map(function(c){ return c.h20.ban; }).filter(function(v){ return v!=null; }); return v.length?v.reduce(function(p,q){return p+q;},0)/v.length:null; }, P=function(v){ return v==null?'—':'<b class="'+(v>=0?'up':'down')+'">'+(v>=0?'+':'')+(v*100).toFixed(1)+'%p</b>'; };
-  return '<div style="font-size:12.5px;margin:6px 0 8px;padding:9px 12px;border-radius:10px;border:1px solid rgba(246,70,93,.45);background:rgba(246,70,93,.06);line-height:1.7">🚫 <b>매수 금지 목록</b> — 전 종목 하위 20% 점수예요. 종목마다 <b>왜 위험한지</b>(빨간 칸)와 <b>지난번 매수 금지였을 때 실제 결과</b>를 같이 보여줘요.'
+  var rg=_regimeOf(_MBK&&_MBK!=='…'?_MBK:null), rk=rg?rg.k:'side';
+  var top=rk==='down'?'<div style="font-weight:800;color:#f6465d;margin-bottom:2px">📉 지금은 하락장 — 이 목록은 특히 피하세요. 흔들리는 종목이 하락장에서 더 크게 빠져요.</div>'
+    :rk==='up'?'<div style="font-weight:800;color:var(--sub);margin-bottom:2px">📈 지금은 상승장 — 이 목록은 참고만 하세요. 상승장에선 매수 금지 종목이 오히려 더 오르기도 해요.</div>':'';
+  return '<div style="font-size:12.5px;margin:6px 0 8px;padding:9px 12px;border-radius:10px;border:1px solid '+(rk==='down'?'#f6465d':'rgba(246,70,93,.45)')+';background:rgba(246,70,93,'+(rk==='down'?'.12':'.06')+');line-height:1.7">'+top+'🚫 <b>매수 금지 목록</b> — 전 종목 하위 20% 점수예요. 종목마다 <b>왜 위험한지</b>(빨간 칸)와 <b>지난번 매수 금지였을 때 실제 결과</b>를 같이 보여줘요.'
     +'<br>지금까지 실제 기록: 매수 금지 종목은 20일 뒤 시장 대비 평균 '+P(g.ban)+', 시장보다 못한 비율 '+Math.round((g.hitN||0)*100)+'% <span style="color:var(--faint);font-size:11px">('+g.n+'회)</span>'
     +(up.length&&dn.length?'<br>시장이 오른 때('+up.length+'회) '+P(M(up))+' · 떨어진 때('+dn.length+'회) '+P(M(dn))+' — <b>상승장에선 흔들리는 종목이 더 오르기도 해서</b> 매수 금지가 꼭 손해는 아니에요. 하락장에서 피해야 할 목록으로 보세요.':'')+'</div>'; }
 /* 실제 성과 (feeds/track-summary.json — 매일 그날 추천을 기록하고 20·60거래일 뒤 실제 결과를 계산, scripts/track.mjs) */
@@ -1803,7 +1806,7 @@ function renderReco(){
   if(!F.full){ el.innerHTML=tabs+'<div class="card reco-primary" data-ui-open="1"><div class="ch"><h2>'+(US?'미장 ':'')+'종목 추천</h2><div class="r"><span style="font-size:11.5px;color:var(--faint)">'+(US?'미국 ':'')+_vsDate(j.date)+' 장마감 기준 · '+j.n.toLocaleString()+'종목 채점</span></div></div>'
     +'<div class="pad" style="padding-top:6px">'+(US?'':_regimeHTML(D.trk)+_warnHTML(D.trk))+'<p class="ui-caution">종가 기준 모의 분석 · 손절·매수 조건을 함께 확인하세요.</p>'+_ladderList(US)+'<details class="ui-market-detail"><summary>시장 심리·적용 규칙 보기</summary>'+_fsLine(US)+'</details>'
     +'<button class="tf" onclick="_recoSet(\'full\',1)" style="width:100%;margin-top:14px">🔎 전 종목 순위·필터 보기 ('+all.length.toLocaleString()+'종목)</button>'
-    +(US?'':'<button class="tf" onclick="_recoBan()" style="width:100%;margin-top:8px">🚫 매수 금지 목록 보기 ('+dist['매수 금지']+'종목 · 위험 이유·지난 결과)</button>')
+    +(US?'':'<button class="tf" onclick="_recoBan()" style="width:100%;margin-top:8px">🚫 매수 금지 목록 보기 ('+dist['매수 금지']+'종목 · '+(function(){ var g=_regimeOf(_MBK&&_MBK!=='…'?_MBK:null); return g&&g.k==='down'?'하락장 — 특히 피하기':g&&g.k==='up'?'상승장 — 참고만':'위험 이유·지난 결과'; })()+')</button>')
     +'<div style="font-size:11px;color:var(--faint);margin-top:10px">교육용 참고 지표이며 매매 신호가 아닙니다 · 투자 판단과 책임은 본인에게 있습니다 · 검증 결과는 위 [🧪 검증·성과] 탭</div></div></div>'; }
   else el.innerHTML=tabs+'<div class="card reco-primary" data-ui-open="1"><div class="ch"><h2>'+(US?'미장 ':'')+'종목 추천</h2><div class="r"><span style="font-size:11.5px;color:var(--faint)">'+(US?'미국 ':'')+_vsDate(j.date)+' 장마감 기준 · '+j.n.toLocaleString()+'종목 채점</span></div></div>'
     +'<div class="pad" style="padding-top:6px"><button class="tf" onclick="_recoSet(\'full\',0)" style="margin-bottom:10px">← 오늘 추천으로</button>'+(US?'':_regimeHTML(D.trk))+bar
