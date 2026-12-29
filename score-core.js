@@ -181,7 +181,7 @@
     var cut = (M && M.fgCut) || [25, 75], z = fg == null ? null : fg < cut[0] ? 'fear' : fg >= cut[1] ? 'greed' : null, R = z && M && M.regime && M.regime[z];
     if (R && R.o && Object.keys(R.o).length) return { o: adjust(o, R.o), zone: z, adj: R.use };
     return { o: o, zone: z, adj: null }; }
-  var api = { adjust: adjust, ruleFor: ruleFor, expect: expect, bandZone: bandZone, features: features, breakpoints: breakpoints, score: score, cuts: cuts, levels: levels, tick: tick, simulate: simulate, W: W, CUT: CUT,
+  var api = { rankIn: rankIn, adjust: adjust, ruleFor: ruleFor, expect: expect, bandZone: bandZone, features: features, breakpoints: breakpoints, score: score, cuts: cuts, levels: levels, tick: tick, simulate: simulate, W: W, CUT: CUT,
     PARTS: [['안정성', W.stab], ['고점 근접', W.high]], PARTS_V2: [['안정성', 40], ['고점 근접', 30], ['이익', 30]], PARTS_US: [['모멘텀', W_US.mom], ['흑자', W_US.prof]], W_US: W_US,
     VIEW_DESC: { '추천': '전 종목 상위 20% — 검증 기간 60일 보유 시 시장보다 나았던 구간', '중립': '뚜렷한 우위 없음', '매수 금지': '전 종목 하위 20% — 검증 기간 60일 보유 시 시장보다 못했던 구간' } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VScore = api;

@@ -1628,9 +1628,26 @@ function _recoRow(x,i){ var vc=_VS_VC[x.view]||'var(--faint)';
   return '<div onclick="_recoToggle(\''+x.c+'\')" style="display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line2);cursor:pointer;flex-wrap:wrap">'
     +'<div style="width:26px;text-align:center;font-weight:800;color:var(--faint);font-size:13px">'+i+'</div>'+_vsBadge(x.total,x.view,48)
     +'<div style="flex:1;min-width:180px"><div style="font-weight:800;font-size:14.5px">'+esc(x.n)+' <span style="font-size:11px;color:var(--faint);font-weight:600">'+x.c+' · '+esc(x.mk)+'</span> '+dy+(hot?' <span title="'+esc(hot)+'" style="font-size:11px;font-weight:800;color:#f0b90b;border:1px solid #f0b90b;border-radius:6px;padding:1px 6px;margin-left:4px">⚠ 과열</span>':'')+'</div>'
-      +'<div style="font-size:12px;color:var(--sub);margin-top:2px"><b style="color:'+vc+'">'+x.view+'</b>'+(why.length?' · '+why.map(esc).join(' · '):'')+'</div>'+_tcLine(x)+'</div>'
+      +'<div style="font-size:12px;color:var(--sub);margin-top:2px"><b style="color:'+vc+'">'+x.view+'</b>'+(why.length?' · '+why.map(esc).join(' · '):'')+'</div>'+(x.view==='매수 금지'?_banLine(x):_tcLine(x))+'</div>'
     +'<div style="display:flex;flex-direction:column;gap:2px">'+_recoMini(x.parts,x.us)+'</div><div style="color:var(--faint);font-size:12px">▾</div></div>'
     +'<div id="rx-'+x.c+'" style="display:none"></div>'; }
+/* (12/29) 매수 금지 강화 — 위험 이유 칩 + 이 종목이 지난번 매수 금지였을 때 20일 뒤 결과 (track-codes.json bans) */
+function _banRisks(x){ var r=[];
+  x.bad.forEach(function(t){ if(t.indexOf('변동성 큼')===0)r.push(['📉',t]); else if(t.indexOf('52주 고점')===0)r.push(['⛰️',t.replace('52주 고점 대비 ','고점 대비 ')]); else if(t.indexOf('⚠ 과열')===0)r.push(['🔥','과열']); });
+  x.ref.forEach(function(t){ if(t==='하락 추세')r.push(['↘️','하락 추세']); else if(t.indexOf('적자')===0)r.push(['🧾','적자']); else if(t==='외국인·기관 동반 순매도')r.push(['💸','외국인·기관 동반 순매도']); });
+  if(!x.us&&x.tv!=null&&x.tv<10)r.push(['💧','거래 적음('+x.tv+'억)']);
+  return r; }
+function _banLine(x){ var r=_banRisks(x), t=_TCODES[x.us?'US':'KR'], b=t&&t.bans?t.bans[x.c]:null;
+  var chips=r.map(function(z){ return '<span style="display:inline-block;font-size:11px;font-weight:700;color:#f6465d;border:1px solid rgba(246,70,93,.45);border-radius:6px;padding:0 6px;margin:2px 4px 0 0">'+z[0]+' '+esc(z[1])+'</span>'; }).join('');
+  var hist=!b?'':'<div style="font-size:11.5px;color:var(--sub);margin-top:2px">🚫 최근 '+b.k+'일 매수 금지'+(b.s?' ('+_vsDate(b.s)+'부터 연속)':'')
+    +(b.x!=null?' · 그때 샀다면 20일 뒤 시장 대비 <b class="'+(b.x>=0?'up':'down')+'">'+(b.x>=0?'+':'')+b.x.toFixed(1)+'%p</b> <span style="color:var(--faint)">('+b.nx+'번 중 '+Math.round(b.w*b.nx)+'번 시장보다 못함)</span>'+(b.x>0?' <b style="color:#f0b90b">· 이 종목엔 매수 금지가 안 맞았어요</b>':''):' · 20일 결과는 아직')+'</div>';
+  return (chips?'<div style="margin-top:2px">'+chips+'</div>':'')+hist; }
+function _banHead(trk){ var g=trk&&trk.agg&&trk.agg.h20; if(!g||!g.n)return '';
+  var co=(trk.cohorts||[]).filter(function(c){ return c.h20&&!c.h20.pending; }), up=co.filter(function(c){ return c.h20.mkt>0.03; }), dn=co.filter(function(c){ return c.h20.mkt<-0.03; });
+  var M=function(a){ var v=a.map(function(c){ return c.h20.ban; }).filter(function(v){ return v!=null; }); return v.length?v.reduce(function(p,q){return p+q;},0)/v.length:null; }, P=function(v){ return v==null?'—':'<b class="'+(v>=0?'up':'down')+'">'+(v>=0?'+':'')+(v*100).toFixed(1)+'%p</b>'; };
+  return '<div style="font-size:12.5px;margin:6px 0 8px;padding:9px 12px;border-radius:10px;border:1px solid rgba(246,70,93,.45);background:rgba(246,70,93,.06);line-height:1.7">🚫 <b>매수 금지 목록</b> — 전 종목 하위 20% 점수예요. 종목마다 <b>왜 위험한지</b>(빨간 칸)와 <b>지난번 매수 금지였을 때 실제 결과</b>를 같이 보여줘요.'
+    +'<br>지금까지 실제 기록: 매수 금지 종목은 20일 뒤 시장 대비 평균 '+P(g.ban)+', 시장보다 못한 비율 '+Math.round((g.hitN||0)*100)+'% <span style="color:var(--faint);font-size:11px">('+g.n+'회)</span>'
+    +(up.length&&dn.length?'<br>시장이 오른 때('+up.length+'회) '+P(M(up))+' · 떨어진 때('+dn.length+'회) '+P(M(dn))+' — <b>상승장에선 흔들리는 종목이 더 오르기도 해서</b> 매수 금지가 꼭 손해는 아니에요. 하락장에서 피해야 할 목록으로 보세요.':'')+'</div>'; }
 /* 실제 성과 (feeds/track-summary.json — 매일 그날 추천을 기록하고 20·60거래일 뒤 실제 결과를 계산, scripts/track.mjs) */
 var _TRK=null, _AUD=null;
 function _trkHTML(t){ if(!t)return '';
@@ -1646,6 +1663,38 @@ function _trkHTML(t){ if(!t)return '';
     +'<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;font-size:12.5px"><thead><tr><th class="l">보유</th><th>TOP 10</th><th>추천 전체</th><th>매수 금지</th><th>매수·손절 규칙 (추천)</th></tr></thead><tbody>'+row(60)+row(20)+row(5)+row(1)+'</tbody></table></div>'
     +(recent?'<div style="font-size:12px;font-weight:800;margin-top:10px">최근 '+rH+'일 결과</div><div style="overflow-x:auto"><table style="width:100%;font-size:12px"><thead><tr><th class="l">추천일 → 결과일</th><th>TOP 10</th><th>추천</th><th>매수 금지</th><th>시장</th></tr></thead><tbody>'+recent+'</tbody></table></div>':'')
     +'</div></div>'; }
+/* (12/29) 옛 공식 vs 지금 공식 — track.mjs 가 날마다 두 공식의 TOP 20 을 같이 기록하고 같은 방식으로 채점 (cohorts[].hH.fc, agg.hH.fc) */
+function _fcHTML(t){ if(!t||!t.agg)return ''; var Hs=[20,5,1].filter(function(H){ var g=t.agg['h'+H]; return g&&g.fc&&g.fc.n; }); if(!Hs.length)return '';
+  var P=function(x){ return x==null?'—':'<b class="'+(x>=0?'up':'down')+'">'+(x>=0?'+':'')+(x*100).toFixed(2)+'%p</b>'; };
+  var row=function(H){ var f=t.agg['h'+H].fc, d=f.v3-f.v2; return '<tr><td class="l">'+H+'일 <span style="color:var(--faint);font-size:11px">'+f.n+'회</span></td><td>'+P(f.v2)+'</td><td>'+P(f.v3)+'</td><td>'+P(d)+'</td><td>'+Math.round(f.win*100)+'%</td></tr>'; };
+  var rec=(t.cohorts||[]).filter(function(c){ return c.h20&&!c.h20.pending&&c.h20.fc&&c.h20.fc.v2!=null; }).slice(-8).reverse().map(function(c){ var f=c.h20.fc;
+    return '<tr><td class="l">'+_vsDate(c.d)+' → '+_vsDate(c.h20.end)+'</td><td>'+P(f.v2)+'</td><td>'+P(f.v3)+'</td><td>'+(c.h20.mkt==null?'—':((c.h20.mkt>=0?'+':'')+(c.h20.mkt*100).toFixed(1)+'%'))+'</td><td>'+(f.v3>f.v2?'지금 공식':'옛 공식')+'</td></tr>'; }).join('');
+  var g=t.agg.h20&&t.agg.h20.fc;
+  return '<div class="card" style="margin-top:14px"><div class="ch"><h2>⚖️ 옛 공식 vs 지금 공식</h2><div class="r"><span style="font-size:11.5px;color:var(--faint)">매일 두 공식의 TOP 20 을 같이 기록</span></div></div>'
+    +'<div class="pad" style="padding-top:6px;font-size:12.5px;color:var(--sub);line-height:1.65"><b>옛 공식</b> = 12/26까지 쓰던 안정성 40 · 고점 근접 30 · 이익(PER) 30, <b>지금 공식</b> = 12/29부터 안정성 60 · 고점 근접 40. 같은 날 같은 조건(거래대금 50억↑·하락 추세 제외)으로 각 공식이 고른 상위 20종목을 다음 날 시가에 샀다고 보고, 같은 날 거래 활발 종목 평균과 비교해요. 12/26 이전 날짜는 그날 자료로 두 공식을 다시 계산한 값이에요.'
+    +(g&&g.n>=5?'<div style="margin-top:6px">20일 기준 지금 공식이 '+(g.v3>=g.v2?'<b class="up">평균 '+((g.v3-g.v2)*100).toFixed(2)+'%p 나았고</b>':'<b class="down">평균 '+((g.v2-g.v3)*100).toFixed(2)+'%p 못했고</b>')+', '+g.n+'번 중 '+Math.round(g.win*g.n)+'번 앞섰어요. 두 공식 모두 시장보다 낮았던 건 공식 차이보다 <b>시장 국면</b> 영향이 커서예요(오늘 추천 화면 맨 위 \'시장 국면\' 참고).</div>':'')
+    +'<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;font-size:12.5px"><thead><tr><th class="l">보유</th><th>옛 공식 TOP20</th><th>지금 공식 TOP20</th><th>차이</th><th>지금 공식이 나은 날</th></tr></thead><tbody>'+Hs.map(row).join('')+'</tbody></table></div>'
+    +(rec?'<div style="font-size:12px;font-weight:800;margin-top:10px">최근 20일 결과</div><div style="overflow-x:auto"><table style="width:100%;font-size:12px"><thead><tr><th class="l">추천일 → 결과일</th><th>옛 공식</th><th>지금 공식</th><th>시장</th><th>나은 쪽</th></tr></thead><tbody>'+rec+'</tbody></table></div>':'')
+    +'</div></div>'; }
+/* (12/29) 시장 국면 — 시장 폭(feeds/breadth.json: [날짜, 60일선 위 %, 오른 종목 %, 신고가, 신저가, 표본, 동일가중 지수])으로
+   지난 20거래일 지수 변화 ±4% · 60일선 위 비율로 상승/하락/횡보. 앞으로를 맞히는 게 아니라 지금 상태를 보여 주고, 이 공식이 국면별로 어땠는지 기록을 붙인다. */
+var _MBK=null;
+function _regimeOf(b){ var r=b&&b.rows; if(!r||r.length<21)return null; var L=r.length-1, r20=r[L][6]/r[L-20][6]-1, a60=r[L][1];
+  return { d:r[L][0], r20:r20, a60:a60, k:r20>=0.04&&a60>=50?'up':(r20<=-0.04||a60<=35)?'down':'side' }; }
+function _regimeHTML(trk){ if(_MBK===null){ _MBK='…'; _loadJ('feeds/breadth.json').then(function(j){ _MBK=j||false; if(!_recoUS())renderReco(); }); }
+  var g=_regimeOf(_MBK&&_MBK!=='…'?_MBK:null); if(!g)return '';
+  var co=((trk&&trk.cohorts)||[]).filter(function(c){ return c.h20&&!c.h20.pending&&c.h20.buy!=null; }), M=function(a){ return a.length?a.reduce(function(p,c){ return p+c.h20.buy; },0)/a.length:null; };
+  var up=co.filter(function(c){ return c.h20.mkt>0.03; }), dn=co.filter(function(c){ return c.h20.mkt<-0.03; }), P=function(v){ return v==null?'—':'<b class="'+(v>=0?'up':'down')+'">'+(v>=0?'+':'')+(v*100).toFixed(1)+'%p</b>'; };
+  var L={up:['📈','상승장','#2ebd85'],down:['📉','하락장','#f6465d'],side:['➡️','횡보장','var(--sub)']}[g.k];
+  var msg=g.k==='up'?'<b>이 추천은 덜 오를 수 있어요.</b> 덜 흔들리는 종목을 고르는 공식이라 시장이 오르는 동안엔 뒤처지는 편이에요.'
+    :g.k==='down'?'이 공식이 <b>잘 버티는 구간</b>이에요. 덜 흔들리는 종목이라 시장이 빠질 때 덜 빠지는 편이에요. 그래도 손절 가격은 지키세요.'
+    :'방향이 뚜렷하지 않아요. 추천과 시장의 차이가 작게 나는 구간이에요.';
+  return '<div style="font-size:12.5px;margin:6px 0 10px;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);line-height:1.7">'
+    +L[0]+' <b>시장 국면: <span style="color:'+L[2]+'">'+L[1]+'</span></b> <span style="color:var(--faint);font-size:11px">('+_vsDate(g.d)+' · 거래 활발 종목 동일가중 지수 지난 20일 '+(g.r20>=0?'+':'')+(g.r20*100).toFixed(1)+'% · 60일선 위 종목 '+Math.round(g.a60)+'%)</span><br>'+msg
+    +(up.length&&dn.length?'<br><span style="color:var(--faint);font-size:11.5px">기록: 그 뒤 20일 시장이 3% 넘게 오른 추천일 '+up.length+'번은 추천이 시장 대비 '+P(M(up))+', 3% 넘게 떨어진 '+dn.length+'번은 '+P(M(dn))+' · 국면은 지난 20일 기준이라 앞으로를 맞히지는 않아요.</span>':'')+'</div>'; }
+/* (12/29) 성적 경고 — track.mjs warn: 20일 결과가 나온 최근 추천일 15번 평균이 시장보다 낮고 10번 이상 졌으면 */
+function _warnHTML(t){ var w=t&&t.warn; if(!w||!w.on)return '';
+  return '<div style="font-size:12.5px;color:var(--ink);margin:6px 0 10px;padding:9px 12px;border-radius:10px;border:1px solid #f0b90b;background:rgba(240,185,11,.09);line-height:1.65">⚠ <b>추천 성적 부진</b> — 20일 결과가 나온 최근 추천 '+w.n+'번('+_vsDate(w.from)+'~'+_vsDate(w.to)+' 추천분)이 평균 <b class="down">'+(w.avg*100).toFixed(1)+'%p</b> 시장보다 낮았고, '+w.lose+'번이 시장에 졌어요. 이 공식은 <b>덜 흔들리는 종목</b>을 고르는 방식이라 시장이 크게 오를 때 뒤처지고, 떨어질 때 덜 빠져요. 추천만 보고 사지 말고 시장 국면을 같이 보세요.</div>'; }
 function _audHTML(a){ if(!a||!a.checks)return ''; var g=function(nm,H){ return a.checks.filter(function(c){return c.nm.indexOf(nm)===0&&c.H===H;})[0]; };
   var line=function(H){ var b=g('기준',H), c=g('②',H), p=g('③',H), o=g('④',H), m=g('⑥',H); if(!b)return '';
     return '<tr><td class="l">'+H+'일</td><td>+'+b.spread.toFixed(2)+'%p</td><td>+'+(c?c.spread:0).toFixed(2)+'%p</td><td>+'+(p?p.spread:0).toFixed(2)+'%p</td><td>+'+(o?o.spread:0).toFixed(2)+'%p (t '+(o?o.t:0)+')</td><td>'+(m?m.pos+'/'+m.months:'—')+'</td></tr>'; };
@@ -1748,16 +1797,17 @@ function renderReco(){
   var formula=US?'1년 모멘텀 67 · 흑자 33':'안정성 60 · 고점 근접 40';
   var D=US?{trk:_US.trk,bt60:_US.bt60,aud:null,bt:_US.bt,btl60:_US.btl60,btl:_US.btl}:{trk:_TRK,bt60:_BT60,aud:_AUD,bt:_BT,btl60:_BTL60,btl:_BTL};
   // 2026-10-19 사용자 결정: 추천 = [오늘 추천 · 추천 변동 · 검증·성과] 3탭. 오늘 추천은 가격 사다리 20종목, 전 종목 순위·필터는 버튼으로, 검증 표는 '검증·성과' 탭(#recoVal)
-  var VAL='<div style="margin-bottom:10px">'+tabs+'</div>'+_tcSummary(D.trk)+(D.trk?_trkHTML(D.trk):(US?'<div class="card" style="margin-top:14px"><div class="ch"><h2>실제 성과 (기록)</h2></div><div class="pad" style="padding-top:6px;font-size:12.5px;color:var(--faint)">미장 기록은 10/9(미국) 추천부터 시작해요. 20일 결과는 11월 초에 나와요.</div></div>':''))
+  var VAL='<div style="margin-bottom:10px">'+tabs+'</div>'+(US?'':_warnHTML(D.trk))+_tcSummary(D.trk)+(D.trk?_trkHTML(D.trk)+(US?'':_fcHTML(D.trk)):(US?'<div class="card" style="margin-top:14px"><div class="ch"><h2>실제 성과 (기록)</h2></div><div class="pad" style="padding-top:6px;font-size:12.5px;color:var(--faint)">미장 기록은 10/9(미국) 추천부터 시작해요. 20일 결과는 11월 초에 나와요.</div></div>':''))
     +_valHBar()+(_valH()==='60'?_btHTML(D.bt60)+_audHTML(D.aud)+_btlHTML(D.btl60):_btHTML(D.bt)+_audHTML(D.aud)+_btlHTML(D.btl));
   var vb=$('#recoVal'); if(vb)vb.innerHTML=VAL;
   if(!F.full){ el.innerHTML=tabs+'<div class="card reco-primary" data-ui-open="1"><div class="ch"><h2>'+(US?'미장 ':'')+'종목 추천</h2><div class="r"><span style="font-size:11.5px;color:var(--faint)">'+(US?'미국 ':'')+_vsDate(j.date)+' 장마감 기준 · '+j.n.toLocaleString()+'종목 채점</span></div></div>'
-    +'<div class="pad" style="padding-top:6px"><p class="ui-caution">종가 기준 모의 분석 · 손절·매수 조건을 함께 확인하세요.</p>'+_ladderList(US)+'<details class="ui-market-detail"><summary>시장 심리·적용 규칙 보기</summary>'+_fsLine(US)+'</details>'
+    +'<div class="pad" style="padding-top:6px">'+(US?'':_regimeHTML(D.trk)+_warnHTML(D.trk))+'<p class="ui-caution">종가 기준 모의 분석 · 손절·매수 조건을 함께 확인하세요.</p>'+_ladderList(US)+'<details class="ui-market-detail"><summary>시장 심리·적용 규칙 보기</summary>'+_fsLine(US)+'</details>'
     +'<button class="tf" onclick="_recoSet(\'full\',1)" style="width:100%;margin-top:14px">🔎 전 종목 순위·필터 보기 ('+all.length.toLocaleString()+'종목)</button>'
+    +(US?'':'<button class="tf" onclick="_recoBan()" style="width:100%;margin-top:8px">🚫 매수 금지 목록 보기 ('+dist['매수 금지']+'종목 · 위험 이유·지난 결과)</button>')
     +'<div style="font-size:11px;color:var(--faint);margin-top:10px">교육용 참고 지표이며 매매 신호가 아닙니다 · 투자 판단과 책임은 본인에게 있습니다 · 검증 결과는 위 [🧪 검증·성과] 탭</div></div></div>'; }
   else el.innerHTML=tabs+'<div class="card reco-primary" data-ui-open="1"><div class="ch"><h2>'+(US?'미장 ':'')+'종목 추천</h2><div class="r"><span style="font-size:11.5px;color:var(--faint)">'+(US?'미국 ':'')+_vsDate(j.date)+' 장마감 기준 · '+j.n.toLocaleString()+'종목 채점</span></div></div>'
-    +'<div class="pad" style="padding-top:6px"><button class="tf" onclick="_recoSet(\'full\',0)" style="margin-bottom:10px">← 오늘 추천으로</button>'+bar
-    +'<div style="font-size:11.5px;color:var(--faint);margin:6px 0 2px">'+list.length.toLocaleString()+'종목 · 누르면 이유·차트·매수 가격·뉴스가 펼쳐져요 · '+formula+' = 100점 · 추천 '+(cut.buy||'')+'점↑ · 매수 금지 '+(cut.ban||'')+'점 미만</div>'
+    +'<div class="pad" style="padding-top:6px"><button class="tf" onclick="_recoSet(\'full\',0)" style="margin-bottom:10px">← 오늘 추천으로</button>'+(US?'':_regimeHTML(D.trk))+bar
+    +(F.view==='매수 금지'&&!US?_banHead(D.trk):'')+'<div style="font-size:11.5px;color:var(--faint);margin:6px 0 2px">'+list.length.toLocaleString()+'종목 · 누르면 이유·차트·매수 가격·뉴스가 펼쳐져요 · '+formula+' = 100점 · 추천 '+(cut.buy||'')+'점↑ · 매수 금지 '+(cut.ban||'')+'점 미만</div>'
     +(US&&j.spy&&j.spy.below?'<div style="font-size:12.5px;color:var(--ink);margin:6px 0;padding:9px 12px;border-radius:10px;border:1px solid #f6465d;background:rgba(246,70,93,.08)">⚠ <b>하락장 주의</b> — S&amp;P500(SPY '+_usd(j.spy.px)+')이 200일선('+_usd(j.spy.ma200)+')보다 '+Math.abs(j.spy.gap)+'% 아래예요. 모멘텀 종목은 하락장에서 한꺼번에 급반전할 수 있어요. 점수는 그대로예요(3년 중 이런 구간이 13주뿐이라 검증 근거 부족).</div>':'')
     +(US&&j.spy&&!j.spy.below?'<div style="font-size:11.5px;color:var(--faint);margin:2px 0">시장 국면: S&amp;P500이 200일선 위('+(j.spy.gap>=0?'+':'')+j.spy.gap+'%) — 정상</div>':'')
     +(US?'<div style="font-size:11.5px;color:var(--sub);margin:2px 0 4px">미장은 국장과 공식이 달라요 — 국장 공식은 미장 최근 1.5년에 통하지 않아 미장 데이터로 따로 골랐어요(아래 검증 결과).</div>':'')
@@ -1767,6 +1817,7 @@ function renderReco(){
   el.insertAdjacentHTML('beforeend',_scCard()+_paperPanel(US));
   if(typeof initCards==='function')setTimeout(initCards,0);
 }
+window._recoBan=function(){ _recoF.view='매수 금지'; _recoF.full=true; _recoF.show=50; _recoOpen=null; renderReco(); };
 window._recoSet=function(k,v){ if(k==='sort'||k==='show'||k==='liq'||k==='full')v=+v; if(k==='liq'||k==='full')v=!!v; if(k==='full'||k==='m')_recoOpen=null; if(k==='m'&&_recoF.m!==v){ _recoF.mk='all'; _recoF.sort=0; _recoOpen=null; } _recoF[k]=v; if(k!=='show')_recoF.show=50; renderReco(); };
 /* 추천 변동 — 추천했던 날 종가 대비 지금 얼마나 변했는지, 추천일별로 (feeds/track-days*.json — scripts/track.mjs eval, 2026-10-15 사용자 요청) */
 var _RH={m:'KR',open:null,show:{}}, _RHD={};

@@ -49,6 +49,17 @@ const mean = (a) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
 const loadAll = () => fs.readdirSync(DIR).filter((f) => /^\d{6}\.json$/.test(f)).sort()
   .flatMap((f) => Object.entries(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')).days || {}));
 
+/* 옛 공식(v2: 안정성40·고점근접30·이익30)과 지금 공식(v3: 안정성60·고점근접40)이 그날 고를 TOP 20 (2026-12-29 사용자 결정 '옛 공식과 성적 비교').
+   stock-scores 행의 원자료(9 변동성%, 10 고점 대비%, 11 PER)와 그날 기준표(bp)로 두 공식을 똑같이 다시 계산한다. 사이트 추천과 같은 조건: 거래대금 50억↑·하락 추세 제외. */
+export function formulaTops(sc, n = 20) {
+  const bp = sc.bp; if (!bp || !bp.vol) return null;
+  const rows = Object.entries(sc.items).filter(([, it]) => (it[6] ?? 0) >= 50 && !(it[8] || []).includes('하락 추세') && it[9] != null && it[10] != null)
+    .map(([c, it]) => { const rs = 1 - V.rankIn(bp.vol, it[9] / 100), rh = V.rankIn(bp.hiGap, it[10] / 100), per = it[11], ep = per != null && per > 0 ? 1 / per : -1, re = ep < 0 ? 0 : V.rankIn(bp.ep, ep);
+      return [c, 40 * rs + 30 * rh + 30 * re, 60 * rs + 40 * rh, it[6]]; });
+  const top = (k) => rows.slice().sort((p, q) => q[k] - p[k] || q[3] - p[3]).slice(0, n).map((r) => r[0]);
+  return { v2: top(1), v3: top(2) };
+}
+
 async function record() {
   const sc = JSON.parse(fs.readFileSync(path.join(ROOT, US ? 'feeds/stock-scores-us.json' : 'feeds/stock-scores.json'), 'utf8'));
   // 그날 디스코드로 보낸 TOP 10 (미장은 로이터 코드로 바꿔 둔다)
@@ -73,7 +84,7 @@ async function record() {
   // b = [코드, 점수, 1차, 2차, 손절, 2차 매도(목표), 그날 종가, ATR/종가, 변동성 구간, 1차 매도]
   const b = buys.map(([c, it]) => { const L = V.levels(cs.get(c) || [], o); const e = L && M ? V.expect(L, M, US) : null;
     return [c, it[0], L ? L.b1 : null, L ? L.b2 : null, L ? L.st : null, L ? L.tg : null, L ? L.px : null, e ? +e.ap.toFixed(5) : null, e ? e.b : null, L ? L.tg1 : null]; });
-  cur.days[d] = { u: liq.map(([c]) => c), b, t: top || undefined, n: bans.map(([c, it]) => [c, it[0]]), formula: (US ? 'US 모멘텀67·흑자33' : 'v3 안정성60·고점근접40 · 50억↑·하락추세 제외') + ' · ' + (M ? M.rule.key : 'ma60|s2|hold') + (RU.adj ? ' · 심리 ' + RU.zone + ' ' + RU.adj : ''),
+  cur.days[d] = { u: liq.map(([c]) => c), b, t: top || undefined, fc: US ? undefined : formulaTops(sc) || undefined, n: bans.map(([c, it]) => [c, it[0]]), formula: (US ? 'US 모멘텀67·흑자33' : 'v3 안정성60·고점근접40 · 50억↑·하락추세 제외') + ' · ' + (M ? M.rule.key : 'ma60|s2|hold') + (RU.adj ? ' · 심리 ' + RU.zone + ' ' + RU.adj : ''),
     mz: M ? { days: M.days, vcut: M.vcut, path: M.model.map((m) => m.path), ex: M.model.map((m) => [m.ret, m.hit, m.stop]) } : undefined };
   fs.writeFileSync(file, JSON.stringify(cur));
   console.log(`기록 ${d}: 거래 활발 ${liq.length} · 추천 ${b.length} · 매수 금지 ${bans.length}`);
@@ -96,13 +107,14 @@ async function evaluate() {
       const all = x.u.map(ret).filter((v) => v != null), m = mean(all);
       const rb = x.b.map((b) => ret(b[0])).filter((v) => v != null), rn = x.n.map((b) => ret(b[0])).filter((v) => v != null);
       const rt = (x.t || []).map(ret).filter((v) => v != null);
+      const fcr = (k) => { const a = ((x.fc || {})[k] || []).map(ret).filter((v) => v != null); return a.length && m != null ? mean(a) - m : null; };
       // 적중 = 시장 평균(같은 날 거래 활발 종목)보다 나았던 종목 비율. 매수 금지는 평균보다 못했던 비율
       const hit = (a, up) => (a.length && m != null ? a.filter((v) => (up ? v > m : v < m)).length / a.length : null);
       const sims = H < 20 ? [] : x.b.map(([c, , b1, b2, st, tg]) => { const a = cs.get(c) || [], i = a.findIndex((v) => v[0] === d);
         if (b1 == null || i < 0 || i + H >= a.length) return null; return V.simulate(a, i, { b1, b2, st, tg: tg == null ? null : tg }, H); }).filter(Boolean);
       const inv = sims.filter((s) => s.ret != null);
       co['h' + H] = { end, mkt: m, buy: mean(rb) - m, ban: mean(rn) - m, buyAbs: mean(rb), banAbs: mean(rn),
-        top: rt.length ? mean(rt) - m : null, nT: rt.length, hitB: hit(rb, true), hitT: hit(rt, true), hitN: hit(rn, false),
+        top: rt.length ? mean(rt) - m : null, nT: rt.length, fc: x.fc ? { v2: fcr('v2'), v3: fcr('v3') } : undefined, hitB: hit(rb, true), hitT: hit(rt, true), hitN: hit(rn, false),
         lv: { n: sims.length, fill1: mean(sims.map((s) => (s.f1 ? 1 : 0))), stop: mean(sims.map((s) => (s.stopped ? 1 : 0))), hit: mean(inv.map((s) => (s.hit ? 1 : 0))), ret: mean(inv.map((s) => s.ret)), win: mean(inv.map((s) => (s.ret > 0 ? 1 : 0))) } };
     }
     cohorts.push(co);
@@ -116,7 +128,14 @@ async function evaluate() {
       hitT: mean(done.map((h) => h.hitT).filter((v) => v != null)), hitN: mean(done.map((h) => h.hitN).filter((v) => v != null)),
       lvRet: mean(done.map((h) => h.lv.ret).filter((v) => v != null)), lvStop: mean(done.map((h) => h.lv.stop).filter((v) => v != null)), lvHit: mean(done.map((h) => h.lv.hit).filter((v) => v != null)),
       next: (cohorts.map((c) => c['h' + H]).find((h) => h && h.pending && h.due) || {}).due || null };
+    // 옛 공식 vs 지금 공식 — 둘 다 계산된 날만 (fc.win = 지금 공식이 나았던 날 비율)
+    const fd = done.filter((h) => h.fc && h.fc.v2 != null && h.fc.v3 != null);
+    if (fd.length) agg['h' + H].fc = { n: fd.length, v2: mean(fd.map((h) => h.fc.v2)), v3: mean(fd.map((h) => h.fc.v3)), win: fd.filter((h) => h.fc.v3 > h.fc.v2).length / fd.length };
   }
+  // 성적 경고 (2026-12-29 사용자 결정) — 20일 결과가 나온 최근 추천일 15번의 추천 평균이 시장보다 낮고, 그중 10번 이상 시장에 졌으면 경고
+  const w20 = cohorts.map((c) => [c.d, c.h20]).filter(([, h]) => h && !h.pending && h.buy != null).slice(-15);
+  const warn = w20.length >= 15 ? { n: w20.length, avg: mean(w20.map(([, h]) => h.buy)), lose: w20.filter(([, h]) => h.buy < 0).length, from: w20[0][0], to: w20[w20.length - 1][0] } : null;
+  if (warn) warn.on = warn.avg < 0 && warn.lose >= 10;
   // 예상 경로 적중 (2026-10-13 사용자 결정) — 그날 기록한 예상 경로(mz)에 실제 종가가 들어왔는지. 잘 맞으면 25~75% 칸에 절반, 10~90% 칸에 80%.
   //   경과일(1·2·3·5·10·…·60거래일)마다: in50 = 25~75% 안 비율, in80 = 10~90% 안 비율, up = 예상 가운데(50%)보다 위였던 비율, bias = 가운데와의 차이(ATR 배수)
   const pathAcc = {}, pos = {};
@@ -135,7 +154,7 @@ async function evaluate() {
     }
   }
   const pathOut = Object.entries(pathAcc).map(([dd, g]) => ({ d: +dd, n: g.n, in50: g.in50 / g.n, in80: g.in80 / g.n, up: g.up / g.n, bias: +(g.bias / g.n).toFixed(3) })).sort((p, q) => p.d - q.d);
-  const out = { updated: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), start: days[0][0], days: days.length, agg, path: pathOut, cohorts: cohorts.slice(-120) };
+  const out = { updated: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' '), start: days[0][0], days: days.length, agg, warn, path: pathOut, cohorts: cohorts.slice(-120) };
 
   // 종목별 — 추천 화면 각 줄의 '추천 이후 성과'와 펼치면 보이는 '추천일별 결과' (2026-10-12 사용자 결정)
   //   s = 이번에 연속으로 추천되기 시작한 기록일, r = 그 다음 날 시가에 사서 최근 종가까지, m = 같은 날 거래 활발 종목 평균(같은 기간)
@@ -156,7 +175,16 @@ async function evaluate() {
       const co = coBy[d] && coBy[d]['h' + H]; if (!co || co.pending) return null; const v = between(c, d, co.end); return v == null || co.mkt == null ? null : +((v - co.mkt) * 100).toFixed(2); })));
     items[c] = { s: sd, n: i - st + 1, now, r: r == null ? null : +(r * 100).toFixed(2), m: m == null ? null : +(m * 100).toFixed(2), h, p: pos[c] || undefined };
   }
-  fs.writeFileSync(path.join(ROOT, US ? 'feeds/track-codes-us.json' : 'feeds/track-codes.json'), JSON.stringify({ updated: out.updated, last: lastTd, items }));
+  // 매수 금지 종목별 지난 기록 (2026-12-29 사용자 결정 '매수 금지 목록 강화') — 오늘 매수 금지 종목만.
+  //   k = 최근 60 기록일 중 매수 금지였던 날 수, s = 처음 매수 금지가 된 날(최근 연속 구간), x = 20일 결과가 나온 매수 금지일들의 시장 대비 평균 %p, w = 그중 시장보다 못했던 비율, nx = 표본 수
+  const bans = {}, lastDay = days[days.length - 1][1], rec60 = days.slice(-60);
+  for (const [c] of lastDay.n || []) {
+    const inBan = rec60.map(([d, x]) => [d, (x.n || []).some((b) => b[0] === c)]);
+    let st = inBan.length - 1; while (st > 0 && inBan[st - 1][1]) st--;
+    const rs = rec60.filter(([d, x]) => (x.n || []).some((b) => b[0] === c)).map(([d]) => { const co = coBy[d] && coBy[d].h20; if (!co || co.pending || co.mkt == null) return null; const v = between(c, d, co.end); return v == null ? null : v - co.mkt; }).filter((v) => v != null);
+    bans[c] = { k: inBan.filter((z) => z[1]).length, s: inBan[st][0], x: rs.length ? +(mean(rs) * 100).toFixed(2) : null, w: rs.length ? +(rs.filter((v) => v < 0).length / rs.length).toFixed(2) : null, nx: rs.length };
+  }
+  fs.writeFileSync(path.join(ROOT, US ? 'feeds/track-codes-us.json' : 'feeds/track-codes.json'), JSON.stringify({ updated: out.updated, last: lastTd, items, bans }));
 
   // 추천일별 변동 — 사이트 '추천 변동' 화면 (2026-10-15 사용자 요청: 투자 안 해도 추천한 날 종가 대비 지금 얼마나 변했는지)
   //   추천일 종가 → 최근 종가 (위 r 은 다음 날 시가 매수 기준이라 다름). mkt = 같은 날 거래 활발 종목 평균(같은 기간)
@@ -179,5 +207,18 @@ async function evaluate() {
   console.log(`기록 ${days.length}일 (${out.start}~) · ` + HS.map((H) => `${H}일 결과 ${agg['h' + H].n}건`).join(' · '));
 }
 
+/* 지난 기록일에 fc(두 공식 TOP 20)를 채운다 — git 기록의 그날 stock-scores.json 으로 (기록의 다른 칸은 건드리지 않음) */
+async function backfillFc() {
+  const { execSync } = await import('node:child_process');
+  const log = execSync('git log --format=%H -- feeds/stock-scores.json', { cwd: ROOT, maxBuffer: 1 << 26 }).toString().trim().split('\n');
+  const want = new Set(loadAll().filter(([, x]) => !x.fc).map(([d]) => d)), got = {};
+  for (const h of log) { if (!want.size) break; let sc; try { sc = JSON.parse(execSync('git show ' + h + ':feeds/stock-scores.json', { cwd: ROOT, maxBuffer: 1 << 28 }).toString()); } catch { continue; }
+    if (want.has(sc.date)) { const f = formulaTops(sc); if (f) { got[sc.date] = f; want.delete(sc.date); } } }
+  for (const f of fs.readdirSync(DIR).filter((f) => f.endsWith('.json'))) { const p = path.join(DIR, f), j = JSON.parse(fs.readFileSync(p, 'utf8')); let k = 0;
+    for (const d of Object.keys(j.days)) if (!j.days[d].fc && got[d]) { j.days[d].fc = got[d]; k++; }
+    if (k) { fs.writeFileSync(p, JSON.stringify(j)); console.log(f, k + '일 채움'); } }
+  console.log('못 찾은 날', [...want].join(' ') || '없음');
+}
+
 const mode = process.argv[2];
-if (mode === 'record') await record(); else if (mode === 'eval') await evaluate(); else { console.error('사용: node scripts/track.mjs record | eval'); process.exit(1); }
+if (mode === 'backfill-fc') await backfillFc(); else if (mode === 'record') await record(); else if (mode === 'eval') await evaluate(); else if (mode) { console.error('사용: node scripts/track.mjs record | eval'); process.exit(1); }

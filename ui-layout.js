@@ -47,7 +47,7 @@ function uiSourceHealth(row,fresh){
 async function uiRefreshHealth(){
   var el=document.getElementById('uiHealth');if(!el)return;
   // Public health feed contains dates only; do not redownload multi-megabyte review histories on every page.
-  var names=['stock-picks','stock-picks-us','automation-health'];
+  var names=['stock-picks','stock-picks-us','automation-health','track-summary'];
   var docs=await Promise.all(names.map(function(name){return fetch('feeds/'+name+'.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}));
   var report=docs[2],stamp=Date.parse(report?.checkedAt||''),fresh=Number.isFinite(stamp)&&Date.now()-stamp<4*3600e3&&stamp<=Date.now()+60000;
   var data=(report?.accounts||[]).map(function(row){return {valuationDate:row.valuationDate,sourceDate:row.signalDate,status:row.accountStatus,updatedAt:row.updatedAt};});
@@ -58,7 +58,9 @@ async function uiRefreshHealth(){
   var sourceLabels=['일정','뉴스'],sourceStates=sourceRows.map(function(row){return uiSourceHealth(row,fresh);});
   var sourceSummary=sourceStates.map(function(x,i){return '<span class="ui-health-'+x.tone+'">'+sourceLabels[i]+' '+x.label+'</span>';}).join(' · ');
   var sourceDetail=sourceStates.map(function(x,i){var r=sourceRows[i];return '<p><b>'+sourceLabels[i]+' '+x.label+'</b> · 마지막 수집 '+esc(r?.updatedAt?new Date(r.updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'미확인')+' (한국시간)<br><small>'+esc(r?.reason||'갱신 상태 확인 대기')+(r?.recovery?' · '+esc(r.recovery):'')+'</small></p>';}).join('');
-  el.innerHTML='<summary>자료 상태 · '+states.map(function(x,i){return '<span class="ui-health-'+x.tone+'">'+labels[i]+' '+x.label+'</span>';}).join(' · ')+' · '+sourceSummary+' · 실패 알림 '+alertLabel+'</summary><div>'+sourceDetail+states.map(function(x,i){return '<p><b>'+labels[i]+' '+x.label+'</b> · 평가 '+esc(data[i]?.valuationDate||'미확인')+' / 추천 '+esc(data[i+3]?.date||'미확인')+'<br><small>계좌 저장 '+esc(data[i]?.updatedAt?new Date(data[i].updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'미확인')+' (한국시간)</small></p>';}).join('')+'<p>정상은 공개된 최신 추천 기준일까지 평가됐다는 뜻이에요. AI 심사·매수 여부와 알림 전송 성공은 별도입니다.</p><p>실패 알림: '+alertLabel+' · '+(fresh?'설정 확인 '+esc(new Date(stamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})):'설정 확인 자료가 없거나 4시간 이상 지났어요.')+'</p></div>';
+  var tw=docs[3]&&docs[3].warn, perf=tw&&tw.on?'<span class="ui-health-delayed">⚠ 추천 성적 부진</span> · ':'';
+  var perfDetail=tw&&tw.on?'<p><b class="ui-health-delayed">⚠ 추천 성적 부진</b> · 20일 결과가 나온 최근 추천 '+tw.n+'번('+esc(tw.from)+'~'+esc(tw.to)+')의 시장 대비 평균 '+(tw.avg*100).toFixed(1)+'%p, '+tw.lose+'번 시장에 짐<br><small>덜 흔들리는 종목을 고르는 공식이라 상승장에서 뒤처지는 구간이에요. 자세한 건 추천 › 검증·성과.</small></p>':'';
+  el.innerHTML='<summary>자료 상태 · '+perf+states.map(function(x,i){return '<span class="ui-health-'+x.tone+'">'+labels[i]+' '+x.label+'</span>';}).join(' · ')+' · '+sourceSummary+' · 실패 알림 '+alertLabel+'</summary><div>'+perfDetail+sourceDetail+states.map(function(x,i){return '<p><b>'+labels[i]+' '+x.label+'</b> · 평가 '+esc(data[i]?.valuationDate||'미확인')+' / 추천 '+esc(data[i+3]?.date||'미확인')+'<br><small>계좌 저장 '+esc(data[i]?.updatedAt?new Date(data[i].updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'미확인')+' (한국시간)</small></p>';}).join('')+'<p>정상은 공개된 최신 추천 기준일까지 평가됐다는 뜻이에요. AI 심사·매수 여부와 알림 전송 성공은 별도입니다.</p><p>실패 알림: '+alertLabel+' · '+(fresh?'설정 확인 '+esc(new Date(stamp).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})):'설정 확인 자료가 없거나 4시간 이상 지났어요.')+'</p></div>';
 }
 function uiCoinBar(){
   var el=document.getElementById('idxbar');if(!el)return;
