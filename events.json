@@ -5,12 +5,12 @@
   "intro": "이번 주 핵심: **FOMC 의사록 공개** (★★★ = 매우 중요)",
   "dayNotes": {},
   "events": [
-    {"date": "2026-12-28", "time": "23:30", "market": "US", "type": "event", "imp": 2, "title": "트럼프 대통령 연설", "note": "관세·정책 발언에 따라 변동성 확대 가능.", "src": "ff:President Trump Speaks"},
+    {"date": "2026-12-28", "time": "23:30", "market": "US", "type": "event", "imp": 2, "title": "트럼프 대통령 연설", "note": "관세·정책 발언에 따라 변동성 확대 가능.", "src": "ff:President Trump Speaks", "rx": {"day": "2026-12-28", "mk": "US", "items": [["S&P500", -0.16, "pct"], ["나스닥", -0.38, "pct"], ["미 10년물", 1, "bp"], ["달러지수", 0.37, "pct"]]}},
     {"date": "2026-12-31", "time": "휴장", "market": "KR", "type": "event", "imp": 2, "title": "연말 휴장 — 국내 증시 휴장", "note": "직전 영업일 이후 해외 변수는 다음 개장일에 한꺼번에 반영.", "src": "krx:2026-12-31"},
     {"date": "2026-12-31", "time": "04:00", "market": "US", "type": "policy", "imp": 3, "title": "FOMC 의사록 공개", "note": "직전 회의에서 추가 인상·인하 논의가 얼마나 강했는지. 매파적이면 금리·달러↑.", "src": "ff:FOMC Meeting Minutes"},
     {"date": "2027-01-01", "time": "휴장", "market": "KR", "type": "event", "imp": 2, "title": "신정 — 국내 증시 휴장", "note": "직전 영업일 이후 해외 변수는 다음 개장일에 한꺼번에 반영.", "src": "krx:2027-01-01"},
     {"date": "2027-01-01", "time": "09:00", "market": "KR", "type": "data", "imp": 2, "title": "12월 수출입동향", "note": "반도체 수출이 국내 대형주 실적 기대에 직결. 수출 증가율·반도체 비중 확인.", "src": "kr:trade:2027-01-01"}
   ],
   "keys": [{"t": "FOMC 의사록 공개 (12/31 04:00)", "b": "직전 회의에서 추가 인상·인하 논의가 얼마나 강했는지. 매파적이면 금리·달러↑."}],
-  "checkedAt": "2026-12-29T06:00:31.031369+09:00"
+  "checkedAt": "2026-12-29T12:29:28.529686+09:00"
 }
