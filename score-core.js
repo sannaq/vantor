@@ -1,5 +1,10 @@
-/* VANTOR 종합 평점 v2 — 백테스트(scripts/backtest.mjs)로 고른 공식
-   안정성 40 (20일 변동성이 낮을수록) · 고점 근접 30 (52주 최고가에 가까울수록) · 이익 30 (이익 대비 주가가 쌀수록, 적자는 최하)
+/* VANTOR 종합 평점 v3 — 백테스트(scripts/backtest.mjs)로 고른 공식
+   안정성 60 (20일 변동성이 낮을수록) · 고점 근접 40 (52주 최고가에 가까울수록). PER 은 참고 정보로만 보여준다.
+   v3 (2026-12-29 사용자 결정): v2(안정성 40·고점 30·이익 30)는 26.6~26.11 사이트 추천 20종목(50억↑)이 시장 대비 +0.0%p,
+     실전 추적 10~11월 −3.0%p. PER 만으로 고르면 같은 기간 −5.3%p·−7.9%p 였고(한국가스공사가 매일 1위였던 이유),
+     PER 은 과거 값을 못 구해 백테스트에 미래 정보가 섞여 효과가 부풀려진다. PER 을 빼고 안정 60·고점 40:
+     25.7~26.5 +0.6%p(v2 +1.3) · 26.6~26.11 +1.4%p · 10~11월 −0.6%p. 최근 기간을 보고 고른 것이라 낙관적일 수 있다.
+   (아래 v2 설명은 기록용)
    점수 = 세 지표를 그날 전 종목(거래대금 5억↑) 안에서 줄 세운 위치(0~1)의 가중합 × 100
    → 그날 전 종목 상위 20% 점수 이상 추천 · 하위 20% 점수 미만 매수 금지 · 그 사이 중립 (경계 점수는 매일 기준표 bp.cut 에 담긴다)
    2025-09~2026-09 주간 검증: 상위 20% 는 이후 20일 평균 +0.8%p, 하위 20% 는 −1.7%p (같은 날 전체 평균 대비).
@@ -11,7 +16,7 @@
    교육용 참고 지표이며 매매 신호가 아니다. */
 (function (root) {
   var W_US = { mom: 67, prof: 33 };
-  var W = { stab: 40, high: 30, earn: 30 }, CUT = { buy: 68, ban: 33 }; // CUT 은 기준표가 없을 때만 쓰는 대략값
+  var W = { stab: 60, high: 40 }, CUT = { buy: 68, ban: 33 }; // CUT 은 기준표가 없을 때만 쓰는 대략값
   function num(v) { return v == null || v === '' || isNaN(+v) ? null : +v; }
   function avg(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; }
   function ma(c, n) { return c.length >= n ? avg(c.slice(-n)) : null; }
@@ -59,14 +64,14 @@
     if (!f || !bp) return null;
     if (bp.mkt === 'US') return scoreUS(f, bp);
     var rs = 1 - rankIn(bp.vol, f.vol), rh = rankIn(bp.hiGap, f.hiGap), re = f.ep < 0 ? 0 : rankIn(bp.ep, f.ep);
-    var parts = [Math.round(W.stab * rs), Math.round(W.high * rh), Math.round(W.earn * re)];
-    var total = Math.round(W.stab * rs + W.high * rh + W.earn * re);
+    var parts = [Math.round(W.stab * rs), Math.round(W.high * rh)];
+    var total = Math.round(W.stab * rs + W.high * rh);
     var cut = bp.cut || CUT, view = total >= cut.buy ? '추천' : total < cut.ban ? '매수 금지' : '중립';
     var good = [], bad = [], gp = (f.hiGap * 100).toFixed(1);
     if (rs >= 0.7) good.push('주가 흔들림 작음(하루 ±' + (f.vol * 100).toFixed(1) + '%)'); else if (rs <= 0.3) bad.push('변동성 큼(하루 ±' + (f.vol * 100).toFixed(1) + '%)');
     if (rh >= 0.7) good.push('52주 고점 대비 덜 빠짐(' + gp + '%)'); else if (rh <= 0.3) bad.push('52주 고점 대비 ' + gp + '%');
-    if (f.ep < 0) bad.push('적자(PER 없음)'); else if (re >= 0.7) good.push('이익 대비 주가 쌈(PER ' + f.per.toFixed(1) + '배)'); else if (re <= 0.3) bad.push('이익 대비 비쌈(PER ' + f.per.toFixed(1) + '배)');
-    return { total: total, view: view, cut: cut, parts: parts, good: good, bad: bad, ref: [f.trend, f.flow5].filter(Boolean), m: f };
+    var perRef = f.ep < 0 ? '적자(PER 없음)' : f.per != null ? 'PER ' + f.per.toFixed(1) + '배' + (re >= 0.7 ? '(싼 편)' : re <= 0.3 ? '(비싼 편)' : '') : null; // v3: 점수 미반영 참고
+    return { total: total, view: view, cut: cut, parts: parts, good: good, bad: bad, ref: [f.trend, f.flow5, perRef].filter(Boolean), m: f };
   }
 
   function scoreUS(f, bp) {
@@ -177,7 +182,7 @@
     if (R && R.o && Object.keys(R.o).length) return { o: adjust(o, R.o), zone: z, adj: R.use };
     return { o: o, zone: z, adj: null }; }
   var api = { adjust: adjust, ruleFor: ruleFor, expect: expect, bandZone: bandZone, features: features, breakpoints: breakpoints, score: score, cuts: cuts, levels: levels, tick: tick, simulate: simulate, W: W, CUT: CUT,
-    PARTS: [['안정성', W.stab], ['고점 근접', W.high], ['이익', W.earn]], PARTS_US: [['모멘텀', W_US.mom], ['흑자', W_US.prof]], W_US: W_US,
+    PARTS: [['안정성', W.stab], ['고점 근접', W.high]], PARTS_V2: [['안정성', 40], ['고점 근접', 30], ['이익', 30]], PARTS_US: [['모멘텀', W_US.mom], ['흑자', W_US.prof]], W_US: W_US,
     VIEW_DESC: { '추천': '전 종목 상위 20% — 검증 기간 60일 보유 시 시장보다 나았던 구간', '중립': '뚜렷한 우위 없음', '매수 금지': '전 종목 하위 20% — 검증 기간 60일 보유 시 시장보다 못했던 구간' } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.VScore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

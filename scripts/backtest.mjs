@@ -152,7 +152,7 @@ function factorIC(fx) { const v = (ds) => mean(ds.map((d) => { const a = byDate.
   const h = Math.floor(dates.length / 2); return { all: +v(dates).toFixed(3), first: +v(dates.slice(0, h)).toFixed(3), second: +v(dates.slice(h)).toFixed(3) }; }
 const h = Math.floor(dates.length / 2);
 const res = { v: 2, market: US ? 'US' : 'KR', updated: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), minTv: MIN_TV, horizon: H, step: STEP, nObs,
-  formula: US ? '1년 모멘텀 67 · 흑자 33' : '안정성 40 · 고점 근접 30 · 이익 30', currency: US ? 'USD' : 'KRW', all: report(dates), first: report(dates.slice(0, h)), second: report(dates.slice(h)),
+  formula: US ? '1년 모멘텀 67 · 흑자 33' : '안정성 60 · 고점 근접 40', currency: US ? 'USD' : 'KRW', all: report(dates), first: report(dates.slice(0, h)), second: report(dates.slice(h)),
   factors: US ? [
     { nm: '1년 모멘텀(1년 전→한 달 전)', used: true, ...factorIC((o) => o.f.mom) },
     { nm: '흑자(PER 있음)', used: true, ...factorIC((o) => (o.f.ep > 0 ? 1 + Math.random() * 1e-9 : Math.random() * 1e-9)) },
@@ -163,7 +163,7 @@ const res = { v: 2, market: US ? 'US' : 'KR', updated: new Date(Date.now() + 9 *
   ] : [
     { nm: '안정성(20일 변동성 낮음)', used: true, ...factorIC((o) => -o.f.vol) },
     { nm: '52주 고점 근접', used: true, ...factorIC((o) => o.f.hiGap) },
-    { nm: '이익 대비 주가(PER)', used: true, ...factorIC((o) => o.f.ep) },
+    { nm: '이익 대비 주가(PER)', used: false, ...factorIC((o) => o.f.ep) },
     { nm: '추세(60일선 위)', used: false, ...factorIC((o) => o.trend) },
     { nm: '60일 상승률', used: false, ...factorIC((o) => o.mom) },
     { nm: '외국인·기관 20일 순매수', used: false, ...factorIC((o) => o.flow) },
