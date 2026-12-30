@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -75,14 +76,14 @@ def recovery_allowed(runs, now):
     return True, '갱신 재요청'
 
 
-def api(path, method='GET', body=None):
+def api(path, method='GET', body=None, timeout=45):
     cmd = ['gh', 'api', path, '--method', method]
     if '/contents/' in path:
         cmd += ['-H', 'Accept: application/vnd.github.raw+json']
     if body is not None:
         cmd += ['--input', '-']
     r = subprocess.run(cmd, input=json.dumps(body) if body is not None else None,
-                       capture_output=True, text=True, check=True, timeout=45)
+                       capture_output=True, text=True, check=True, timeout=timeout)
     return json.loads(r.stdout) if r.stdout.strip() else None
 
 
@@ -90,7 +91,15 @@ def main():
     repo = os.environ['GITHUB_REPOSITORY']
     now = datetime.now(timezone.utc)
     def feed(name):
-        return api(f'repos/{repo}/contents/feeds/{name}.json?ref=main')
+        # paper-kr.json 은 5MB 라 GitHub 응답이 가끔 45초를 넘는다 (2026-12-30 00:19 TimeoutExpired 1회 → 실패 알림).
+        # 읽기만 하는 요청이라 90초로 늘리고 3번까지 다시 읽는다. 3번 다 실패해야 '확인 불가'.
+        for i in range(3):
+            try:
+                return api(f'repos/{repo}/contents/feeds/{name}.json?ref=main', timeout=90)
+            except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+                if i == 2:
+                    raise
+                time.sleep(10 * (i + 1))
     rows, requests = [], {}
     def recover(workflow, inputs=None):
         if workflow not in requests:

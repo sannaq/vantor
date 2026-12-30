@@ -25,7 +25,7 @@ class HealthTest(unittest.TestCase):
     def test_recovery_requests_once_for_shared_workflow(self):
         from unittest.mock import patch
         calls = []
-        def fake(path, method='GET', body=None):
+        def fake(path, method='GET', body=None, **kw):
             calls.append((path, method))
             if '/contents/' in path:
                 if '/news-all.json' in path: return {'updated':'2026-01-01 00:00'}
@@ -75,7 +75,7 @@ class HealthTest(unittest.TestCase):
         from unittest.mock import patch
         for blocked in [False, True]:
             calls=[]
-            def fake(path, method='GET', body=None):
+            def fake(path, method='GET', body=None, **kw):
                 calls.append((path,method,body))
                 if '/contents/' in path:
                     if '/news-all.json' in path:return {'updated':'2026-01-01 00:00'}
