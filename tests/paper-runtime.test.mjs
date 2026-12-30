@@ -71,3 +71,17 @@ test('an already-halted holding stays halted when its price history disappears (
   const b=newAccount('KR');b.positions=[held()];b.cash-=1000;b.lastDate='20261030';
   await assert.rejects(advancePortfolio(b,'KR',async(_m,c)=>c==='005930'?[bar('20261030'),bar('20261102')]:[],Date.parse('2026-11-02T10:00:00Z')),/price_data_missing/);
 });
+test('stock split rescales holdings before the next session (SNDK 8:1)',async()=>{
+  const { splitRatio } = await import('../scripts/paper-runtime.mjs');
+  assert.equal(splitRatio(755.16,94.395),8); assert.equal(splitRatio(10,20),0.5);
+  assert.equal(splitRatio(100,97),null); assert.equal(splitRatio(100,62),null);
+  const a=newAccount('US');a.lastDate='20261119';
+  a.positions=[{...held(),symbol:'SNDK',rc:'SNDK.O',quantity:2,entry:776.22,costBasis:777.38,lastPrice:755.16,stop:760,target:1200,target1:900}];
+  a.cash-=1552;
+  const rows=[['20261119',101.4,105.8,94.2,94.395,1],['20261120',89.98,90.67,78.25,79.24,1]];
+  const r=await advancePortfolio(a,'US',async(_m,c)=>c==='AAPL.O'?rows:rows,Date.parse('2026-11-21T00:00:00Z'));
+  const s=r.account.trades.find(t=>t.side==='sell');
+  assert.equal(s.quantity,16); assert.equal(s.price,89.98);
+  assert.ok(Math.abs(s.pnl-(16*89.98*(1-a.costRate)-16*777.38/8))<1e-6);
+  assert.equal(r.account.corporateActions[0].ratio,8);
+});

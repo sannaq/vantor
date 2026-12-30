@@ -11,6 +11,38 @@ export function completedBars(rows, market, now = Date.now()) {
   const settled = +parts.hour >= (market === 'KR' ? 17 : 18);
   return rows.filter(b => b[0] < today || (b[0] === today && settled)).sort((a,b)=>a[0].localeCompare(b[0]));
 }
+// Stock splits: price sources rewrite past bars to split-adjusted values. If the
+// close we recorded on lastDate differs from the source's (adjusted) close for the
+// same date by a clean split ratio, rescale the holding before the next session.
+// Same-date comparison, so market moves cannot look like a split.
+// (2026-12-30: SNDK 8:1 split sold 2 pre-split shares at a post-split price → fake −$1,258.)
+const SPLIT_RATIOS = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100];
+export function splitRatio(recorded, adjusted) {
+  if (!(recorded > 0 && adjusted > 0)) return null;
+  const r = recorded / adjusted, big = r >= 1 ? r : 1 / r;
+  const hit = SPLIT_RATIOS.find(c => Math.abs(big / c - 1) < 0.02);
+  return hit ? (r >= 1 ? hit : 1 / hit) : null;
+}
+export function applySplits(account, histories) {
+  if (!account.lastDate) return account;
+  let a = account;
+  for (const p of account.positions) {
+    const row = (histories.get(p.symbol) || []).find(r => r[0] === account.lastDate);
+    const ratio = row && validBar(row) ? splitRatio(p.lastPrice, row[4]) : null;
+    if (!ratio) continue;
+    if (a === account) a = structuredClone(account);
+    const q = a.positions.find(x => x.symbol === p.symbol);
+    const before = q.quantity, exact = before * ratio, after = Math.floor(exact + 1e-9);
+    q.quantity = after;
+    for (const k of ['entry', 'stop', 'target', 'target1', 'costBasis', 'lastPrice'])
+      if (Number.isFinite(q[k])) q[k] = q[k] / ratio;
+    const cashInLieu = (exact - after) * q.lastPrice; // fractional share paid out (reverse/odd splits)
+    if (cashInLieu > 0) a.cash += cashInLieu;
+    (a.corporateActions ||= []).push({ type: 'split', date: account.lastDate, symbol: q.symbol, name: q.name,
+      ratio, quantityBefore: before, quantityAfter: after, ...(cashInLieu > 0 ? { cashInLieu } : {}) });
+  }
+  return a;
+}
 export async function advancePortfolio(account, market, load, now = Date.now(), {recordEmpty = false} = {}) {
   const reference = completedBars(await load(market, market === 'KR' ? '005930' : 'AAPL.O'), market, now);
   if (!reference.length || !validBar(reference.at(-1))) throw Error('price_data_missing');
@@ -27,7 +59,7 @@ export async function advancePortfolio(account, market, load, now = Date.now(), 
     // Already-halted holdings stay halted even when the source drops the ticker entirely (delisted).
     return last ? last < prior : (p.haltDays || 0) > 0;
   }).map(p => p.symbol));
-  let next = account;
+  let next = applySplits(account, histories);
   for (const b of reference.filter(b=>b[0] > (account.lastDate || latestDate))) {
     const bars = Object.fromEntries([...histories].map(([symbol,rows])=>[symbol,rows.find(r=>r[0]===b[0])]));
     next = advanceDay(next,b[0],bars,{halted});
