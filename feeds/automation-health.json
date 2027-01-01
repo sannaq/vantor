@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2027-01-01T06:14:23.321077+00:00",
+  "checkedAt": "2027-01-01T06:15:09.280545+00:00",
   "accounts": [
     {
       "label": "국내 모의계좌",
@@ -7,7 +7,7 @@
       "sourceDate": "20261230",
       "valuationDate": "20261230",
       "signalDate": "20261230",
-      "updatedAt": "2027-01-01T05:44:08.597Z",
+      "updatedAt": "2027-01-01T06:14:36.755Z",
       "accountStatus": "ready"
     },
     {
@@ -16,7 +16,7 @@
       "sourceDate": "20261231",
       "valuationDate": "20261231",
       "signalDate": "20261231",
-      "updatedAt": "2027-01-01T05:44:24.992Z",
+      "updatedAt": "2027-01-01T06:14:56.362Z",
       "accountStatus": "waiting_evidence"
     },
     {
